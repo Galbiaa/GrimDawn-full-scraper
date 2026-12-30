@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grim Dawn Local Save Viewer (.GDC)</title>
+  <title>Grim Dawn Character Save Viewer (.GDC)</title>
   <style>
     :root {
-      --bg: #111317;
-      --panel: #191d24;
+      --bg: #101216;
+      --panel: #181c23;
       --panel-2: #202630;
-      --text: #e6e9ef;
-      --muted: #9aa3b2;
-      --accent: #d49b35;
-      --accent-2: #5aa9e6;
-      --border: #2c3442;
-      --ok: #4cc38a;
-      --warn: #e5a93c;
+      --text: #eef1f6;
+      --muted: #9aa4b4;
+      --accent: #d99b38;
+      --accent-2: #63b3ed;
+      --border: #2b3341;
+      --ok: #4fd19b;
+      --warn: #f2b84b;
     }
 
     * { box-sizing: border-box; }
@@ -47,14 +47,14 @@
     }
 
     main {
-      max-width: 1220px;
+      max-width: 1140px;
       margin: 24px auto;
       padding: 0 20px 64px;
     }
 
     .dropzone {
       border: 2px dashed var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       background: var(--panel);
       padding: 28px;
       text-align: center;
@@ -74,22 +74,23 @@
       display: inline-block;
       margin-top: 10px;
       padding: 9px 16px;
-      border-radius: 7px;
+      border-radius: 8px;
       border: 1px solid var(--accent);
-      background: rgba(212, 155, 53, 0.14);
+      background: rgba(217, 155, 56, 0.15);
       color: var(--text);
       font-weight: 600;
+      font-size: 0.9rem;
       cursor: pointer;
     }
 
     .btn:hover {
-      background: rgba(212, 155, 53, 0.25);
+      background: rgba(217, 155, 56, 0.26);
     }
 
-    .btn.small {
-      margin-top: 0;
-      padding: 6px 12px;
-      font-size: 0.84rem;
+    .btn.secondary {
+      border-color: var(--border);
+      background: var(--panel-2);
+      color: var(--text);
     }
 
     .status-bar {
@@ -108,12 +109,12 @@
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       padding: 14px 16px;
     }
 
     .card .label {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
@@ -145,7 +146,7 @@
 
     .tab-btn.active {
       border-color: var(--accent);
-      background: rgba(212, 155, 53, 0.16);
+      background: rgba(217, 155, 56, 0.16);
       color: var(--text);
     }
 
@@ -171,9 +172,23 @@
     }
 
     section h2 {
-      margin: 0 0 10px;
+      margin: 0 0 8px;
       font-size: 1.05rem;
       color: var(--accent-2);
+    }
+
+    .banner {
+      border-left: 3px solid var(--warn);
+      background: rgba(242, 184, 75, 0.08);
+      padding: 10px 14px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+
+    .banner strong {
+      color: var(--text);
     }
 
     .toolbar {
@@ -189,13 +204,13 @@
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
+      border-radius: 7px;
+      padding: 7px 11px;
       font-size: 0.88rem;
     }
 
     .toolbar input {
-      min-width: 220px;
+      min-width: 240px;
     }
 
     table {
@@ -206,7 +221,7 @@
 
     th, td {
       text-align: left;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
@@ -214,7 +229,7 @@
     th {
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       text-transform: uppercase;
     }
 
@@ -230,41 +245,13 @@
       border-radius: 999px;
       font-size: 0.76rem;
       font-weight: 600;
-      background: rgba(76, 195, 138, 0.15);
+      background: rgba(79, 209, 155, 0.15);
       color: var(--ok);
     }
 
     .pill.warn {
-      background: rgba(229, 169, 60, 0.15);
+      background: rgba(242, 184, 75, 0.15);
       color: var(--warn);
-    }
-
-    .pill.info {
-      background: rgba(90, 169, 230, 0.16);
-      color: var(--accent-2);
-    }
-
-    .affix-list {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 0.82rem;
-    }
-
-    .affix-tag {
-      color: var(--text);
-    }
-
-    .affix-tag span.kind {
-      color: var(--accent);
-      font-weight: 600;
-      margin-right: 4px;
-    }
-
-    .note {
-      color: var(--muted);
-      font-size: 0.85rem;
-      margin-bottom: 12px;
     }
 
     .hidden { display: none; }
@@ -272,19 +259,19 @@
 </head>
 <body>
   <header>
-    <h1>Grim Dawn Local Save Viewer</h1>
-    <p>100% client-side .GDC parser — save files and tag lookups stay strictly in your browser memory.</p>
+    <h1>Grim Dawn Character Save Viewer</h1>
+    <p>100% local browser viewer — your <code>player.gdc</code> and tag JSON stay on your machine and are never uploaded.</p>
   </header>
 
   <main>
     <div id="dropzone" class="dropzone">
-      <div><strong>Drop a <code>player.gdc</code> file here</strong> or choose one from your local save folder</div>
-      <label class="btn" for="fileInput">Select player.gdc</label>
+      <div><strong>Drop your <code>player.gdc</code> here</strong> or select it from your local save folder</div>
+      <label class="btn" for="fileInput">Choose player.gdc</label>
       <input id="fileInput" type="file" accept=".gdc" />
-      <label class="btn small" for="tagFileInput" style="margin-left: 8px;">Load Tag JSON</label>
+      <label class="btn secondary" for="tagFileInput" style="margin-left: 8px;">Load Tag JSON</label>
       <input id="tagFileInput" type="file" accept=".json" />
       <div id="indexStatus" class="status-bar">Checking local <code>dbr_tag_index.json</code>...</div>
-      <div id="fileStatus" class="status-bar">No save loaded yet.</div>
+      <div id="fileStatus" class="status-bar">No character save loaded yet.</div>
     </div>
 
     <div id="viewerContent" class="hidden">
@@ -298,36 +285,31 @@
           <div id="charLevelMode" class="value">—</div>
         </div>
         <div class="card">
-          <div class="label">Class / Sex</div>
-          <div id="charClassSex" class="value">—</div>
+          <div class="label">Class / Mastery</div>
+          <div id="charClass" class="value">—</div>
         </div>
         <div class="card">
-          <div class="label">Unique DBRs (256-Mask Sweep)</div>
-          <div id="sweepTotals" class="value">—</div>
+          <div class="label">Devotion Points</div>
+          <div id="devotionTotal" class="value">—</div>
         </div>
       </div>
 
       <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="tab-overview" role="tab">Skills &amp; Devotions</button>
-        <button class="tab-btn" data-tab="tab-attributes" role="tab">Attributes &amp; Stats</button>
-        <button class="tab-btn" data-tab="tab-inventory" role="tab">Inventory &amp; Affixes</button>
+        <button class="tab-btn active" data-tab="tab-skills" role="tab">Skills &amp; Devotions</button>
+        <button class="tab-btn" data-tab="tab-stats" role="tab">Attributes &amp; Stats</button>
+        <button class="tab-btn" data-tab="tab-items" role="tab">Detected Items &amp; Affixes</button>
       </div>
 
       <!-- TAB 1: SKILLS & DEVOTIONS -->
-      <div id="tab-overview" class="tab-panel active">
+      <div id="tab-skills" class="tab-panel active">
         <section>
           <h2>Skills &amp; Masteries</h2>
-          <p class="note">
-            Combines <code>0xED</code> rank parsing with the 256-mask <code>records/.../*.dbr</code> sweep so skills found under any local mask drift still appear with resolved tag names.
-          </p>
           <table>
             <thead>
               <tr>
-                <th>Resolved Name</th>
+                <th>Name</th>
                 <th>Rank</th>
-                <th>Mask</th>
-                <th>Offset</th>
-                <th>DBR Path</th>
+                <th>Record Path</th>
               </tr>
             </thead>
             <tbody id="skillsBody"></tbody>
@@ -335,15 +317,13 @@
         </section>
 
         <section>
-          <h2>Devotion Nodes</h2>
+          <h2>Allocated Devotions</h2>
           <table>
             <thead>
               <tr>
-                <th>Resolved Name</th>
+                <th>Constellation / Node</th>
                 <th>Points</th>
-                <th>Sub</th>
-                <th>Mask</th>
-                <th>DBR Path</th>
+                <th>Record Path</th>
               </tr>
             </thead>
             <tbody id="devotionsBody"></tbody>
@@ -352,76 +332,42 @@
       </div>
 
       <!-- TAB 2: ATTRIBUTES & STATS -->
-      <div id="tab-attributes" class="tab-panel">
+      <div id="tab-stats" class="tab-panel">
         <section>
-          <h2>Confirmed Header &amp; Sweep Summary</h2>
-          <p class="note">
-            Shows values directly confirmed from the save header and 256-mask `.dbr` sweep, plus an offset probe for checking exact `u8` / `u32` / `float32` values at any offset.
-          </p>
-          <div class="grid" id="confirmedStatCards"></div>
-        </section>
-
-        <section>
-          <h2>Local Offset &amp; Field Inspector</h2>
-          <div class="toolbar">
-            <input id="probeOffsetInput" type="text" placeholder="Hex or decimal offset (e.g. 0x002AA8)..." />
-            <button id="probeRunBtn" class="btn small" type="button">Inspect Offset</button>
+          <h2>Confirmed Save Summary</h2>
+          <div class="banner">
+            <strong>Why full combat stats aren't shown here yet:</strong> Full character stats (Physique, Cunning, Spirit, Health, Energy, OA, DA, Resistances, and gear/devotion bonuses) require decoding the structured binary sections of <code>player.gdc</code> together with Grim Dawn's database records. Rather than showing guessed numbers from raw bytes, this tab only shows values directly confirmed from the save file.
           </div>
-          <div id="probeResult" class="mono note">No offset inspected yet.</div>
-        </section>
-
-        <section>
-          <h2>Detected Stat / Attribute Keyword Contexts</h2>
-          <div class="toolbar">
-            <input id="attrFilter" type="text" placeholder="Filter stat keywords or .dbr paths..." />
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Stat / Context</th>
-                <th>Nearby Numbers (u32 / f32)</th>
-                <th>Offset</th>
-                <th>Path / Snippet</th>
-              </tr>
-            </thead>
-            <tbody id="attributesBody"></tbody>
-          </table>
+          <div class="grid" id="confirmedStatsGrid"></div>
         </section>
       </div>
 
-      <!-- TAB 3: INVENTORY & AFFIXES -->
-      <div id="tab-inventory" class="tab-panel">
+      <!-- TAB 3: DETECTED ITEMS & AFFIXES -->
+      <div id="tab-items" class="tab-panel">
         <section>
-          <h2>Inventory Items, Prefixes, Suffixes &amp; Components</h2>
-          <p class="note">
-            Sweeps all 256 masks for <code>records/items/</code> and nearby affix/component/augment/itemskill `.dbr` paths, resolving every path through your loaded tag JSON.
-          </p>
+          <h2>Detected Item, Prefix, Suffix &amp; Component Records</h2>
+          <div class="banner">
+            <strong>Note on equipment slots &amp; affixes:</strong> This list is extracted from <code>.dbr</code> record paths found in the save and resolved through your tag JSON. It shows <em>which</em> item, prefix, suffix, or component paths appear in the save, but <strong>cannot yet tell which items are equipped vs. in bags/stash</strong> or pair each affix to a specific item slot without a full structured item-block parser.
+          </div>
           <div class="toolbar">
-            <input id="invFilter" type="text" placeholder="Filter by item, prefix, suffix, component, or path..." />
-            <select id="invCategoryFilter">
-              <option value="all">All Categories</option>
-              <option value="equipment">Equipment / Gear</option>
+            <input id="itemSearch" type="text" placeholder="Search by name or .dbr path..." />
+            <select id="itemTypeFilter">
+              <option value="all">All Detected Records</option>
+              <option value="gear">Equipment / Gear</option>
               <option value="affix">Prefixes &amp; Suffixes</option>
               <option value="component">Components, Relics &amp; Augments</option>
-              <option value="consumable">Potions, Blueprints &amp; Other</option>
-            </select>
-            <select id="invMaskFilter">
-              <option value="all">All Masks</option>
-              <option value="0x00">Mask 0x00</option>
-              <option value="0xED">Mask 0xED</option>
-              <option value="0x94">Mask 0x94</option>
+              <option value="other">Consumables / Other</option>
             </select>
           </div>
           <table>
             <thead>
               <tr>
-                <th>Item / Record</th>
+                <th>Name</th>
                 <th>Type</th>
-                <th>Prefix / Suffix / Component / Augment</th>
-                <th>Mask &amp; Offset</th>
+                <th>Record Path</th>
               </tr>
             </thead>
-            <tbody id="inventoryBody"></tbody>
+            <tbody id="itemsBody"></tbody>
           </table>
         </section>
       </div>
@@ -429,52 +375,51 @@
   </main>
 
   <script>
-    let dbrIndex = {};
-    let currentState = {
-      baseBuffer: null,
-      maskedBuffer: null,
+    let tagMap = {};
+    let viewData = {
       header: null,
-      skillsCount: 0,
+      skills: [],
+      devotions: [],
       devotionPoints: 0,
-      sweepCounts: { skills: 0, devotions: 0, items: 0 },
-      statContexts: [],
-      inventory: [],
+      records: [],
     };
 
-    function applyTagDictionary(jsonObj) {
-      if (!jsonObj || typeof jsonObj !== "object") return 0;
-      let count = 0;
-      for (const [k, v] of Object.entries(jsonObj)) {
-        dbrIndex[k.toLowerCase()] = v;
-        count++;
+    function ingestTags(obj) {
+      if (!obj || typeof obj !== "object") return 0;
+      let n = 0;
+      for (const [k, v] of Object.entries(obj)) {
+        tagMap[k.toLowerCase()] = v;
+        n++;
       }
-      return count;
+      return n;
     }
 
-    async function loadDbrIndex() {
-      const statusEl = document.getElementById("indexStatus");
+    async function loadDefaultTags() {
+      const el = document.getElementById("indexStatus");
       try {
         const res = await fetch("./dbr_tag_index.json", { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const count = applyTagDictionary(data);
-        statusEl.textContent = `Loaded dbr_tag_index.json (${count.toLocaleString()} entries).`;
-      } catch (err) {
-        statusEl.textContent = `dbr_tag_index.json not auto-loaded (${err.message}); you can also click "Load Tag JSON" above.`;
+        const json = await res.json();
+        const count = ingestTags(json);
+        el.textContent = `Loaded dbr_tag_index.json (${count.toLocaleString()} entries).`;
+      } catch {
+        el.textContent = `No dbr_tag_index.json found automatically — click "Load Tag JSON" to attach your tag dictionary.`;
       }
     }
 
-    function resolveDbrName(path) {
-      const key = path.toLowerCase();
-      const entry = dbrIndex[key] || dbrIndex[path];
-      if (entry) {
-        if (typeof entry === "string") return entry;
-        if (entry.name) return entry.name;
-        if (entry.tag) return entry.tag;
-        if (entry.label) return entry.label;
+    function lookupName(dbrPath) {
+      const clean = dbrPath.trim();
+      const hit = tagMap[clean.toLowerCase()] || tagMap[clean];
+      if (hit) {
+        if (typeof hit === "string" && hit.trim()) return hit.trim();
+        if (typeof hit === "object") {
+          for (const prop of ["name", "tag", "label", "title"]) {
+            if (typeof hit[prop] === "string" && hit[prop].trim()) return hit[prop].trim();
+          }
+        }
       }
-      const parts = path.split("/");
-      return parts[parts.length - 1].replace(/\.dbr$/i, "");
+      const last = clean.split("/").pop() || clean;
+      return last.replace(/\.dbr$/i, "");
     }
 
     class GDCDecryptor {
@@ -482,7 +427,7 @@
         this.buf = uint8Array;
         this.view = new DataView(uint8Array.buffer, uint8Array.byteOffset, uint8Array.byteLength);
         if (uint8Array.byteLength < 8) {
-          throw new Error("Save file is too small to contain a valid header.");
+          throw new Error("File is too small to be a valid .gdc save.");
         }
         const rawKey = this.view.getUint32(0, true);
         this.pos = 4;
@@ -497,91 +442,75 @@
         }
       }
 
-      updateKeyWithRawBytes(start, length) {
-        for (let i = 0; i < length; i++) {
-          const b = this.buf[start + i];
-          this.key = ((this.key ^ this.table[b]) >>> 0);
+      updateKey(start, len) {
+        for (let i = 0; i < len; i++) {
+          this.key = ((this.key ^ this.table[this.buf[start + i]]) >>> 0);
         }
       }
 
-      readU32(updateKey = true) {
-        if (this.pos + 4 > this.buf.length) {
-          throw new Error(`Unexpected EOF reading u32 at offset ${this.pos}`);
-        }
+      readU32(update = true) {
+        if (this.pos + 4 > this.buf.length) throw new Error("Unexpected end of file.");
         const start = this.pos;
-        const rawVal = this.view.getUint32(start, true);
+        const val = this.view.getUint32(start, true);
         this.pos += 4;
-        const dec = ((rawVal ^ this.key) >>> 0);
-        if (updateKey) {
-          this.updateKeyWithRawBytes(start, 4);
-        }
+        const dec = ((val ^ this.key) >>> 0);
+        if (update) this.updateKey(start, 4);
         return dec;
       }
 
-      readU8(updateKey = true) {
-        if (this.pos + 1 > this.buf.length) {
-          throw new Error(`Unexpected EOF reading u8 at offset ${this.pos}`);
-        }
+      readU8(update = true) {
+        if (this.pos + 1 > this.buf.length) throw new Error("Unexpected end of file.");
         const start = this.pos;
         const b = this.buf[start];
         this.pos += 1;
         const dec = ((b ^ this.key) & 0xff);
-        if (updateKey) {
-          this.updateKeyWithRawBytes(start, 1);
-        }
+        if (update) this.updateKey(start, 1);
         return dec;
       }
 
-      readBytes(length, updateKey = true) {
-        if (length < 0 || length > 65536 || this.pos + length > this.buf.length) {
-          throw new Error(`Invalid byte length ${length} at offset ${this.pos}`);
+      readBytes(n, update = true) {
+        if (n < 0 || n > 65536 || this.pos + n > this.buf.length) {
+          throw new Error(`Invalid field length (${n}) while reading header.`);
         }
         const start = this.pos;
-        const out = new Uint8Array(length);
+        const out = new Uint8Array(n);
         let k = this.key;
-        for (let i = 0; i < length; i++) {
+        for (let i = 0; i < n; i++) {
           const rawB = this.buf[start + i];
           out[i] = ((rawB ^ k) & 0xff);
-          if (updateKey) {
-            k = ((k ^ this.table[rawB]) >>> 0);
-          }
+          if (update) k = ((k ^ this.table[rawB]) >>> 0);
         }
-        this.pos += length;
-        if (updateKey) {
-          this.key = k;
-        }
+        this.pos += n;
+        if (update) this.key = k;
         return out;
       }
 
       readString() {
         const len = this.readU32(true);
-        const bytes = this.readBytes(len, true);
-        return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+        return new TextDecoder("utf-8", { fatal: false }).decode(this.readBytes(len, true));
       }
 
       readWString() {
-        const charLen = this.readU32(true);
-        const bytes = this.readBytes(charLen * 2, true);
-        return new TextDecoder("utf-16le", { fatal: false }).decode(bytes);
+        const chars = this.readU32(true);
+        return new TextDecoder("utf-16le", { fatal: false }).decode(this.readBytes(chars * 2, true));
       }
 
-      decryptFromPos(startPos, mask = 0x00) {
+      decryptRest(startPos) {
         const out = new Uint8Array(this.buf.length - startPos);
         let k = this.key;
         for (let i = 0; i < out.length; i++) {
           const rawB = this.buf[startPos + i];
-          out[i] = (((rawB ^ k) & 0xff) ^ mask) & 0xff;
+          out[i] = ((rawB ^ k) & 0xff);
           k = ((k ^ this.table[rawB]) >>> 0);
         }
         return out;
       }
 
-      decryptFlatFromByte4(mask = 0x00) {
-        const start = 4;
-        const out = new Uint8Array(this.buf.length - start);
+      decryptFromByte4(mask = 0x00) {
+        const out = new Uint8Array(this.buf.length - 4);
         let k = ((this.view.getUint32(0, true) ^ 0x55555555) >>> 0);
         for (let i = 0; i < out.length; i++) {
-          const rawB = this.buf[start + i];
+          const rawB = this.buf[4 + i];
           out[i] = (((rawB ^ k) & 0xff) ^ mask) & 0xff;
           k = ((k ^ this.table[rawB]) >>> 0);
         }
@@ -589,15 +518,14 @@
       }
     }
 
-    function parseHeader(dec) {
-      const magicU32 = dec.readU32(true);
-      const magicBytes = new Uint8Array([
-        magicU32 & 0xff,
-        (magicU32 >>> 8) & 0xff,
-        (magicU32 >>> 16) & 0xff,
-        (magicU32 >>> 24) & 0xff,
-      ]);
-      const magic = new TextDecoder("ascii").decode(magicBytes);
+    function readHeader(dec) {
+      const magicNum = dec.readU32(true);
+      const magic = String.fromCharCode(
+        magicNum & 0xff,
+        (magicNum >>> 8) & 0xff,
+        (magicNum >>> 16) & 0xff,
+        (magicNum >>> 24) & 0xff
+      );
       const version = dec.readU32(true);
       const name = dec.readWString();
       const sex = dec.readU8(true);
@@ -605,321 +533,41 @@
       const level = dec.readU32(true);
       const hardcore = dec.readU8(true) !== 0;
 
-      return { magic, version, name, sex, classTag, level, hardcore, headerEndPos: dec.pos };
+      return { magic, version, name, sex, classTag, level, hardcore };
     }
 
-    function findAsciiNeedle(haystack, needle, fromIndex = 0) {
-      const nLen = needle.length;
-      const limit = haystack.length - nLen;
-      for (let i = fromIndex; i <= limit; i++) {
-        let match = true;
-        for (let j = 0; j < nLen; j++) {
-          let c = haystack[i + j];
+    function findNeedle(buf, needle, from = 0) {
+      const len = needle.length;
+      const max = buf.length - len;
+      for (let i = from; i <= max; i++) {
+        let ok = true;
+        for (let j = 0; j < len; j++) {
+          let c = buf[i + j];
           if (c >= 65 && c <= 90) c += 32;
           if (c !== needle.charCodeAt(j)) {
-            match = false;
+            ok = false;
             break;
           }
         }
-        if (match) return i;
+        if (ok) return i;
       }
       return -1;
     }
 
-    function isDbrPathChar(code) {
+    function isPathChar(code) {
       return (
-        (code >= 97 && code <= 122) || // a-z
-        (code >= 65 && code <= 90) ||  // A-Z
-        (code >= 48 && code <= 57) ||  // 0-9
-        code === 95 || // _
-        code === 47 || // /
-        code === 46 || // .
-        code === 45    // -
+        (code >= 97 && code <= 122) ||
+        (code >= 65 && code <= 90) ||
+        (code >= 48 && code <= 57) ||
+        code === 95 ||
+        code === 47 ||
+        code === 46 ||
+        code === 45
       );
     }
 
-    function scanDbrMatchesInBuffer(buf) {
-      const matches = [];
-      let idx = 0;
-      while (idx < buf.length - 8) {
-        const recStart = findAsciiNeedle(buf, "records/", idx);
-        if (recStart === -1) break;
-        const dbrPos = findAsciiNeedle(buf, ".dbr", recStart + 8);
-        if (dbrPos === -1) {
-          idx = recStart + 8;
-          continue;
-        }
-        const dbrEnd = dbrPos + 4;
-        let valid = true;
-        for (let i = recStart; i < dbrEnd; i++) {
-          if (!isDbrPathChar(buf[i])) {
-            valid = false;
-            break;
-          }
-        }
-        if (valid && dbrEnd - recStart > 12 && dbrEnd - recStart < 240) {
-          const path = new TextDecoder("ascii").decode(buf.slice(recStart, dbrEnd));
-          matches.push({ start: recStart, end: dbrEnd, path });
-          idx = dbrEnd;
-        } else {
-          idx = recStart + 8;
-        }
-      }
-      return matches;
-    }
-
-    // Mirrors the 256-mask regex sweep from gdc_extractor.py on the post-header stream
-    function sweepAllMasks(remainingDecrypted) {
-      const uniqueSkills = new Set();
-      const uniqueDevotions = new Set();
-      const uniqueItems = new Set();
-      const itemRecords = [];
-      const seenItemKey = new Set();
-
-      for (let mask = 0; mask < 256; mask++) {
-        const buf = new Uint8Array(remainingDecrypted.length);
-        for (let i = 0; i < remainingDecrypted.length; i++) {
-          buf[i] = (remainingDecrypted[i] ^ mask) & 0xff;
-        }
-        if (findAsciiNeedle(buf, "records/", 0) === -1) continue;
-
-        const matches = scanDbrMatchesInBuffer(buf);
-        for (let mIdx = 0; mIdx < matches.length; mIdx++) {
-          const m = matches[mIdx];
-          const low = m.path.toLowerCase();
-          if (low.includes("skills/devotion") || low.includes("devotion")) {
-            uniqueDevotions.add(m.path);
-          } else if (low.includes("skills/")) {
-            uniqueSkills.add(m.path);
-          } else if (low.includes("items/")) {
-            uniqueItems.add(m.path);
-            const dedupe = `${low}@${m.start}`;
-            if (!seenItemKey.has(dedupe)) {
-              seenItemKey.add(dedupe);
-              const nearby = [];
-              const seenNear = new Set();
-              for (let k = mIdx + 1; k < matches.length && matches[k].start - m.end <= 240; k++) {
-                const nm = matches[k];
-                const nLow = nm.path.toLowerCase();
-                if (!seenNear.has(nLow)) {
-                  seenNear.add(nLow);
-                  let role = "Related";
-                  if (nLow.includes("/prefix/")) role = "Prefix";
-                  else if (nLow.includes("/suffix/")) role = "Suffix";
-                  else if (nLow.includes("/components/") || nLow.includes("/relics/")) role = "Component";
-                  else if (nLow.includes("/augments/") || nLow.includes("/enchantments/")) role = "Augment";
-                  else if (nLow.includes("/itemskill") || nLow.includes("/skills/")) role = "Item Skill";
-                  nearby.push({
-                    role,
-                    name: resolveDbrName(nm.path),
-                    path: nm.path,
-                  });
-                }
-              }
-              itemRecords.push({
-                offset: m.start,
-                path: m.path,
-                name: resolveDbrName(m.path),
-                category: classifyRecordKind(low),
-                maskHex: `0x${mask.toString(16).toUpperCase().padStart(2, "0")}`,
-                nearby,
-              });
-            }
-          }
-        }
-      }
-
-      return {
-        skills: Array.from(uniqueSkills).sort(),
-        devotions: Array.from(uniqueDevotions).sort(),
-        items: Array.from(uniqueItems).sort(),
-        itemRecords,
-      };
-    }
-
-    function isValidEntryFields(rank, flag, sub, isDevotion) {
-      const flagOk = flag === 0 || flag === 1;
-      const subOk = sub <= 64;
-      if (isDevotion) {
-        return flagOk && subOk && rank >= 1 && rank <= 20;
-      }
-      return flagOk && subOk && rank <= 100;
-    }
-
-    function resolveEntryWithLocalMask(maskedBuf, dbrEnd, isDevotion, primaryMask = 0xed) {
-      const rank0 = dbrEnd < maskedBuf.length ? maskedBuf[dbrEnd] : 0;
-      const flag0 = dbrEnd + 4 < maskedBuf.length ? maskedBuf[dbrEnd + 4] : 0;
-      const sub0 = dbrEnd + 6 < maskedBuf.length ? maskedBuf[dbrEnd + 6] : 0;
-
-      if (isValidEntryFields(rank0, flag0, sub0, isDevotion)) {
-        return {
-          rank: rank0,
-          flag: flag0,
-          sub: sub0,
-          maskHex: `0x${primaryMask.toString(16).toUpperCase().padStart(2, "0")}`,
-          fallbackUsed: false,
-        };
-      }
-
-      const priorityMasks = [0x94, 0xcd, 0x00];
-      const orderedMasks = [...priorityMasks];
-      for (let m = 0; m < 256; m++) {
-        if (!orderedMasks.includes(m) && m !== primaryMask) {
-          orderedMasks.push(m);
-        }
-      }
-
-      for (const m of orderedMasks) {
-        const diff = (primaryMask ^ m) & 0xff;
-        const r = dbrEnd < maskedBuf.length ? ((rank0 ^ diff) & 0xff) : 0;
-        const f = dbrEnd + 4 < maskedBuf.length ? ((flag0 ^ diff) & 0xff) : 0;
-        const s = dbrEnd + 6 < maskedBuf.length ? ((sub0 ^ diff) & 0xff) : 0;
-
-        if (isValidEntryFields(r, f, s, isDevotion)) {
-          return {
-            rank: r,
-            flag: f,
-            sub: s,
-            maskHex: `0x${m.toString(16).toUpperCase().padStart(2, "0")}`,
-            fallbackUsed: true,
-          };
-        }
-      }
-
-      return null;
-    }
-
-    function extractSkillsAndDevotions(baseBuf, primaryMask = 0xed) {
-      const maskedBuf = new Uint8Array(baseBuf.length);
-      for (let i = 0; i < baseBuf.length; i++) {
-        maskedBuf[i] = (baseBuf[i] ^ primaryMask) & 0xff;
-      }
-
-      const skills = [];
-      const devotions = [];
-      const marker = "records/skills/";
-      let idx = 0;
-
-      while (idx < maskedBuf.length) {
-        const start = findAsciiNeedle(maskedBuf, marker, idx);
-        if (start === -1) break;
-
-        const end = findAsciiNeedle(maskedBuf, ".dbr", start);
-        if (end === -1) {
-          idx = start + marker.length;
-          continue;
-        }
-
-        const dbrEnd = end + 4;
-        const pathBytes = maskedBuf.slice(start, dbrEnd);
-        let printable = true;
-        for (let i = 0; i < pathBytes.length; i++) {
-          const b = pathBytes[i];
-          if (b < 32 || b >= 127) {
-            printable = false;
-            break;
-          }
-        }
-
-        if (printable) {
-          const path = new TextDecoder("ascii").decode(pathBytes);
-          const lowerPath = path.toLowerCase();
-          const isPotionMod = lowerPath.includes("/potionmodifiers/");
-          const isDevotion = lowerPath.includes("/devotion/");
-
-          if (!isPotionMod) {
-            const resolved = resolveEntryWithLocalMask(maskedBuf, dbrEnd, isDevotion, primaryMask);
-            if (resolved) {
-              const item = {
-                offset: start,
-                path,
-                name: resolveDbrName(path),
-                rank: resolved.rank,
-                flag: resolved.flag,
-                sub: resolved.sub,
-                maskHex: resolved.maskHex,
-                fallbackUsed: resolved.fallbackUsed,
-              };
-              if (isDevotion) {
-                devotions.push(item);
-              } else {
-                skills.push(item);
-              }
-            }
-          }
-        }
-
-        idx = dbrEnd;
-      }
-
-      return { skills, devotions, maskedBuf };
-    }
-
-    function extractStatContexts(maskedBuf) {
-      const keywords = [
-        "attribute",
-        "physique",
-        "cunning",
-        "spirit",
-        "health",
-        "energy",
-        "experience",
-        "devotion",
-        "mastery",
-      ];
-      const view = new DataView(maskedBuf.buffer, maskedBuf.byteOffset, maskedBuf.byteLength);
-      const contexts = [];
-
-      for (const kw of keywords) {
-        let idx = 0;
-        let foundForKw = 0;
-        while (idx < maskedBuf.length && foundForKw < 6) {
-          const pos = findAsciiNeedle(maskedBuf, kw, idx);
-          if (pos === -1) break;
-          foundForKw++;
-
-          const winStart = Math.max(0, pos - 24);
-          const winEnd = Math.min(maskedBuf.length, pos + kw.length + 48);
-          let snippet = "";
-          for (let i = winStart; i < winEnd; i++) {
-            const c = maskedBuf[i];
-            snippet += (c >= 32 && c < 127) ? String.fromCharCode(c) : ".";
-          }
-
-          const nums = [];
-          const scanStart = Math.min(maskedBuf.length - 4, pos + kw.length);
-          const scanEnd = Math.min(maskedBuf.length - 4, scanStart + 32);
-          for (let o = scanStart; o <= scanEnd; o += 4) {
-            const u32 = view.getUint32(o, true);
-            const f32 = view.getFloat32(o, true);
-            if (u32 > 0 && u32 < 2000000) {
-              nums.push(`u32:${u32}`);
-            }
-            if (Number.isFinite(f32) && Math.abs(f32) >= 0.1 && Math.abs(f32) <= 100000) {
-              nums.push(`f32:${(Math.round(f32 * 100) / 100)}`);
-            }
-          }
-
-          contexts.push({
-            keyword: kw,
-            offset: pos + 4,
-            numbers: nums.slice(0, 4).join(" · ") || "—",
-            snippet,
-          });
-
-          idx = pos + kw.length;
-        }
-      }
-
-      return contexts;
-    }
-
-    function classifyRecordKind(lowerPath) {
-      if (
-        lowerPath.includes("/prefix/") ||
-        lowerPath.includes("/suffix/") ||
-        lowerPath.includes("/affix")
-      ) {
+    function classifyItemType(lowerPath) {
+      if (lowerPath.includes("/prefix/") || lowerPath.includes("/suffix/") || lowerPath.includes("/affix")) {
         return "affix";
       }
       if (
@@ -937,192 +585,198 @@
         lowerPath.includes("/equipment/") ||
         lowerPath.includes("/gear/")
       ) {
-        return "equipment";
+        return "gear";
       }
-      return "consumable";
+      return "other";
     }
 
-    function renderConfirmedStatsTab() {
-      const header = currentState.header || {};
-      const sw = currentState.sweepCounts || { skills: 0, devotions: 0, items: 0 };
-      const cardsEl = document.getElementById("confirmedStatCards");
-      cardsEl.innerHTML = `
+    function parseSkillsAndDevotions(flat0x00) {
+      const masked = new Uint8Array(flat0x00.length);
+      for (let i = 0; i < flat0x00.length; i++) {
+        masked[i] = (flat0x00[i] ^ 0xed) & 0xff;
+      }
+
+      const skills = [];
+      const devotions = [];
+      let idx = 0;
+
+      while (idx < masked.length) {
+        const start = findNeedle(masked, "records/skills/", idx);
+        if (start === -1) break;
+        const end = findNeedle(masked, ".dbr", start);
+        if (end === -1) {
+          idx = start + 15;
+          continue;
+        }
+        const dbrEnd = end + 4;
+        let valid = true;
+        for (let i = start; i < dbrEnd; i++) {
+          if (masked[i] < 32 || masked[i] >= 127) {
+            valid = false;
+            break;
+          }
+        }
+        if (valid) {
+          const path = new TextDecoder("ascii").decode(masked.slice(start, dbrEnd));
+          const low = path.toLowerCase();
+          if (!low.includes("/potionmodifiers/")) {
+            const rank = dbrEnd < masked.length ? masked[dbrEnd] : 0;
+            const flag = dbrEnd + 4 < masked.length ? masked[dbrEnd + 4] : 0;
+            if ((flag === 0 || flag === 1) && rank <= 100) {
+              const entry = { path, name: lookupName(path), rank };
+              if (low.includes("/devotion/")) {
+                if (rank > 0 && rank <= 20) devotions.push(entry);
+              } else {
+                skills.push(entry);
+              }
+            }
+          }
+        }
+        idx = dbrEnd;
+      }
+
+      return { skills, devotions };
+    }
+
+    function sweepItemAndAffixPaths(restDecrypted) {
+      const found = new Map();
+
+      for (let mask = 0; mask < 256; mask++) {
+        const buf = new Uint8Array(restDecrypted.length);
+        for (let i = 0; i < restDecrypted.length; i++) {
+          buf[i] = (restDecrypted[i] ^ mask) & 0xff;
+        }
+        if (findNeedle(buf, "records/", 0) === -1) continue;
+
+        let idx = 0;
+        while (idx < buf.length - 8) {
+          const s = findNeedle(buf, "records/", idx);
+          if (s === -1) break;
+          const d = findNeedle(buf, ".dbr", s + 8);
+          if (d === -1) {
+            idx = s + 8;
+            continue;
+          }
+          const e = d + 4;
+          let ok = true;
+          for (let i = s; i < e; i++) {
+            if (!isPathChar(buf[i])) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok && e - s > 12 && e - s < 240) {
+            const path = new TextDecoder("ascii").decode(buf.slice(s, e));
+            const low = path.toLowerCase();
+            if (
+              low.includes("items/") ||
+              low.includes("/prefix/") ||
+              low.includes("/suffix/") ||
+              low.includes("/affix") ||
+              low.includes("/components/") ||
+              low.includes("/relics/") ||
+              low.includes("/augments/")
+            ) {
+              if (!found.has(low)) {
+                found.set(low, {
+                  path,
+                  type: classifyItemType(low),
+                });
+              }
+            }
+            idx = e;
+          } else {
+            idx = s + 8;
+          }
+        }
+      }
+
+      return Array.from(found.values()).sort((a, b) =>
+        lookupName(a.path).localeCompare(lookupName(b.path))
+      );
+    }
+
+    function renderStatsTab() {
+      const h = viewData.header || {};
+      const grid = document.getElementById("confirmedStatsGrid");
+      grid.innerHTML = `
         <div class="card">
           <div class="label">Character Level</div>
-          <div class="value">${header.level ?? "—"}</div>
+          <div class="value">${h.level ?? "—"}</div>
         </div>
         <div class="card">
-          <div class="label">Parsed Skills / Devotion Pts</div>
-          <div class="value">${currentState.skillsCount ?? 0} skills · ${currentState.devotionPoints ?? 0} dev pts</div>
+          <div class="label">Game Mode</div>
+          <div class="value">${h.hardcore ? "Hardcore" : "Softcore"}</div>
         </div>
         <div class="card">
-          <div class="label">256-Mask Unique DBRs</div>
-          <div class="value">${sw.skills} sk · ${sw.devotions} dev · ${sw.items} itm</div>
+          <div class="label">Devotion Points</div>
+          <div class="value">${viewData.devotionPoints ?? 0}</div>
         </div>
         <div class="card">
-          <div class="label">Header End Offset</div>
-          <div class="value mono">${header.headerEndPos != null ? `0x${header.headerEndPos.toString(16).toUpperCase()}` : "—"}</div>
+          <div class="label">Parsed Skill Entries</div>
+          <div class="value">${viewData.skills?.length ?? 0}</div>
         </div>
       `;
     }
 
-    function renderStatContextsTab() {
-      const contexts = Array.isArray(currentState.statContexts) ? currentState.statContexts : [];
-      const filterText = document.getElementById("attrFilter").value.trim().toLowerCase();
-      const tbody = document.getElementById("attributesBody");
+    function renderItemsTab() {
+      const q = document.getElementById("itemSearch").value.trim().toLowerCase();
+      const t = document.getElementById("itemTypeFilter").value;
+      const tbody = document.getElementById("itemsBody");
       tbody.innerHTML = "";
 
-      const filtered = contexts.filter((c) => {
-        if (!filterText) return true;
-        const offHex = `0x${c.offset.toString(16).toLowerCase()}`;
-        return (
-          c.keyword.toLowerCase().includes(filterText) ||
-          c.numbers.toLowerCase().includes(filterText) ||
-          c.snippet.toLowerCase().includes(filterText) ||
-          offHex.includes(filterText)
-        );
-      });
+      const list = (viewData.records || [])
+        .map((r) => ({ ...r, name: lookupName(r.path) }))
+        .filter((r) => {
+          if (t !== "all" && r.type !== t) return false;
+          if (!q) return true;
+          return r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q);
+        });
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="mono">No matching stat/attribute contexts found.</td></tr>`;
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="mono">No matching records found.</td></tr>`;
         return;
       }
 
-      for (const c of filtered) {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><span class="pill info">${escapeHtml(c.keyword)}</span></td>
-          <td class="mono">${escapeHtml(c.numbers)}</td>
-          <td class="mono">0x${c.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
-          <td class="mono">${escapeHtml(c.snippet)}</td>
-        `;
-        tbody.appendChild(tr);
-      }
-    }
-
-    function runOffsetProbe() {
-      const resEl = document.getElementById("probeResult");
-      if (!currentState.baseBuffer) {
-        resEl.textContent = "Load a player.gdc file first.";
-        return;
-      }
-      const rawInput = document.getElementById("probeOffsetInput").value.trim();
-      const parsedOff = Number(rawInput);
-      if (!rawInput || Number.isNaN(parsedOff) || parsedOff < 4) {
-        resEl.textContent = "Enter a valid offset >= 4 (e.g. 0x002AA8 or 10920).";
-        return;
-      }
-
-      const idx = Math.floor(parsedOff) - 4;
-      const buf = currentState.baseBuffer;
-      if (idx < 0 || idx + 4 > buf.length) {
-        resEl.textContent = `Offset 0x${Math.floor(parsedOff).toString(16).toUpperCase()} is outside decrypted file bounds.`;
-        return;
-      }
-
-      const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-      const u8Raw = buf[idx];
-      const u32Raw = view.getUint32(idx, true);
-      const f32Raw = view.getFloat32(idx, true);
-
-      const u8MaskEd = (u8Raw ^ 0xed) & 0xff;
-      const u32MaskEd = (u32Raw ^ 0xedededed) >>> 0;
-
-      const f32Str = Number.isFinite(f32Raw) ? f32Raw.toFixed(4) : "NaN/Inf";
-      resEl.textContent =
-        `@0x${Math.floor(parsedOff).toString(16).toUpperCase().padStart(6, "0")} | ` +
-        `Raw u8=${u8Raw} (mask 0xED: ${u8MaskEd}) | ` +
-        `Raw u32=${u32Raw} (0x${u32Raw.toString(16).toUpperCase().padStart(8, "0")}, ^0xEDEDEDED: ${u32MaskEd}) | ` +
-        `Raw f32=${f32Str}`;
-    }
-
-    function renderInventoryTab() {
-      const inventory = Array.isArray(currentState.inventory) ? currentState.inventory : [];
-      const filterText = document.getElementById("invFilter").value.trim().toLowerCase();
-      const catFilter = document.getElementById("invCategoryFilter").value;
-      const maskFilter = document.getElementById("invMaskFilter").value;
-
-      const filtered = inventory.filter((item) => {
-        if (catFilter !== "all" && item.category !== catFilter) return false;
-        if (maskFilter !== "all" && item.maskHex.toLowerCase() !== maskFilter.toLowerCase()) return false;
-        if (!filterText) return true;
-        const nearbyText = item.nearby.map((n) => `${n.role} ${n.name} ${n.path}`).join(" ").toLowerCase();
-        return (
-          item.name.toLowerCase().includes(filterText) ||
-          item.path.toLowerCase().includes(filterText) ||
-          item.category.toLowerCase().includes(filterText) ||
-          nearbyText.includes(filterText)
-        );
-      });
-
-      const tbody = document.getElementById("inventoryBody");
-      tbody.innerHTML = "";
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="mono">No matching item or affix records found.</td></tr>`;
-        return;
-      }
-
-      for (const item of filtered) {
-        let affixesHtml = `<span class="mono">None detected in nearby window</span>`;
-        if (item.nearby.length > 0) {
-          affixesHtml = `<div class="affix-list">${item.nearby
-            .map(
-              (n) =>
-                `<div class="affix-tag"><span class="kind">[${escapeHtml(n.role)}]</span><strong>${escapeHtml(n.name)}</strong> <span class="mono">(${escapeHtml(n.path)})</span></div>`
-            )
-            .join("")}</div>`;
-        }
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>
-            <div><strong>${escapeHtml(item.name)}</strong></div>
-            <div class="mono">${escapeHtml(item.path)}</div>
-          </td>
-          <td><span class="pill">${escapeHtml(item.category)}</span></td>
-          <td>${affixesHtml}</td>
-          <td class="mono">${escapeHtml(item.maskHex)} @ 0x${item.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
-        `;
-        tbody.appendChild(tr);
-      }
-    }
-
-    function renderSave(fileName, uint8Array) {
-      const dec = new GDCDecryptor(uint8Array);
-      const header = parseHeader(dec);
-      const remainingDecrypted = dec.decryptFromPos(dec.pos, 0x00);
-      const baseBuffer = dec.decryptFlatFromByte4(0x00);
-
-      const { skills, devotions, maskedBuf } = extractSkillsAndDevotions(baseBuffer, 0xed);
-      const sweep = sweepAllMasks(remainingDecrypted);
-      const devotionPoints = devotions.reduce((acc, d) => acc + d.rank, 0);
-      const statContexts = extractStatContexts(maskedBuf);
-
-      currentState = {
-        baseBuffer,
-        maskedBuffer: maskedBuf,
-        header,
-        skillsCount: skills.length,
-        devotionPoints,
-        sweepCounts: {
-          skills: sweep.skills.length,
-          devotions: sweep.devotions.length,
-          items: sweep.items.length,
-        },
-        statContexts,
-        inventory: sweep.itemRecords,
+      const labels = {
+        gear: "Equipment / Gear",
+        affix: "Prefix / Suffix",
+        component: "Component / Augment",
+        other: "Consumable / Other",
       };
 
+      for (const item of list) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td><span class="pill ${item.type === "affix" ? "warn" : ""}">${escapeHtml(labels[item.type] || item.type)}</span></td>
+          <td class="mono">${escapeHtml(item.path)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderSave(fileName, bytes) {
+      const dec = new GDCDecryptor(bytes);
+      const header = readHeader(dec);
+      const restDecrypted = dec.decryptRest(dec.pos);
+      const flat0x00 = dec.decryptFromByte4(0x00);
+
+      const { skills, devotions } = parseSkillsAndDevotions(flat0x00);
+      const devotionPoints = devotions.reduce((sum, d) => sum + d.rank, 0);
+      const records = sweepItemAndAffixPaths(restDecrypted);
+
+      viewData = { header, skills, devotions, devotionPoints, records };
+
       document.getElementById("fileStatus").textContent =
-        `Parsed ${fileName} (${uint8Array.byteLength.toLocaleString()} bytes) — Magic: ${header.magic}, Version: ${header.version}`;
+        `Loaded ${fileName} (${bytes.byteLength.toLocaleString()} bytes) · Save Format v${header.version}`;
 
       document.getElementById("charName").textContent = header.name || "Unknown";
       document.getElementById("charLevelMode").textContent =
         `Level ${header.level} · ${header.hardcore ? "Hardcore" : "Softcore"}`;
-      document.getElementById("charClassSex").textContent =
-        `${resolveDbrName(header.classTag) || header.classTag} · ${header.sex === 1 ? "Female / Alt" : "Male / Base"}`;
-      document.getElementById("sweepTotals").textContent =
-        `${sweep.skills.length}S · ${sweep.devotions.length}D · ${sweep.items.length}I`;
+      document.getElementById("charClass").textContent =
+        header.classTag ? lookupName(header.classTag) : "Unassigned";
+      document.getElementById("devotionTotal").textContent = `${devotionPoints} pts`;
 
       const skillsBody = document.getElementById("skillsBody");
       skillsBody.innerHTML = "";
@@ -1130,67 +784,61 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${escapeHtml(s.name)}</strong></td>
-          <td><span class="pill ${s.fallbackUsed ? "warn" : ""}">Rank ${s.rank}</span></td>
-          <td class="mono">${escapeHtml(s.maskHex)}</td>
-          <td class="mono">0x${s.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
+          <td><span class="pill">Rank ${s.rank}</span></td>
           <td class="mono">${escapeHtml(s.path)}</td>
         `;
         skillsBody.appendChild(tr);
       }
 
-      const devotionsBody = document.getElementById("devotionsBody");
-      devotionsBody.innerHTML = "";
+      const devBody = document.getElementById("devotionsBody");
+      devBody.innerHTML = "";
       for (const d of devotions) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${escapeHtml(d.name)}</strong></td>
-          <td><span class="pill ${d.fallbackUsed ? "warn" : ""}">${d.rank} pt${d.rank === 1 ? "" : "s"}</span></td>
-          <td class="mono">${d.sub}</td>
-          <td class="mono">${escapeHtml(d.maskHex)}</td>
+          <td><span class="pill">${d.rank} pt${d.rank === 1 ? "" : "s"}</span></td>
           <td class="mono">${escapeHtml(d.path)}</td>
         `;
-        devotionsBody.appendChild(tr);
+        devBody.appendChild(tr);
       }
 
-      renderConfirmedStatsTab();
-      renderStatContextsTab();
-      renderInventoryTab();
-
+      renderStatsTab();
+      renderItemsTab();
       document.getElementById("viewerContent").classList.remove("hidden");
     }
 
-    function escapeHtml(str) {
-      return String(str)
+    function escapeHtml(s) {
+      return String(s)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    async function handleFile(file) {
+    async function onSaveFile(file) {
       if (!file) return;
       try {
         const buf = await file.arrayBuffer();
         renderSave(file.name, new Uint8Array(buf));
       } catch (err) {
-        document.getElementById("fileStatus").textContent = `Error parsing ${file.name}: ${err.message}`;
+        document.getElementById("fileStatus").textContent = `Could not read ${file.name}: ${err.message}`;
       }
     }
 
-    async function handleTagFile(file) {
+    async function onTagFile(file) {
       if (!file) return;
-      const statusEl = document.getElementById("indexStatus");
+      const el = document.getElementById("indexStatus");
       try {
-        const text = await file.text();
-        const json = JSON.parse(text);
-        const count = applyTagDictionary(json);
-        statusEl.textContent = `Loaded ${file.name} (${count.toLocaleString()} entries).`;
-        if (currentState.baseBuffer) {
-          renderInventoryTab();
-          renderConfirmedStatsTab();
+        const json = JSON.parse(await file.text());
+        const count = ingestTags(json);
+        el.textContent = `Loaded ${file.name} (${count.toLocaleString()} entries).`;
+        if (viewData.header) {
+          document.getElementById("charClass").textContent =
+            viewData.header.classTag ? lookupName(viewData.header.classTag) : "Unassigned";
+          renderItemsTab();
         }
       } catch (err) {
-        statusEl.textContent = `Failed to load tag JSON (${err.message}).`;
+        el.textContent = `Failed to load tag JSON: ${err.message}`;
       }
     }
 
@@ -1203,37 +851,24 @@
       });
     });
 
-    document.getElementById("probeRunBtn").addEventListener("click", runOffsetProbe);
-    document.getElementById("probeOffsetInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runOffsetProbe();
-    });
-    document.getElementById("attrFilter").addEventListener("input", renderStatContextsTab);
-    document.getElementById("invFilter").addEventListener("input", renderInventoryTab);
-    document.getElementById("invCategoryFilter").addEventListener("change", renderInventoryTab);
-    document.getElementById("invMaskFilter").addEventListener("change", renderInventoryTab);
+    document.getElementById("itemSearch").addEventListener("input", renderItemsTab);
+    document.getElementById("itemTypeFilter").addEventListener("change", renderItemsTab);
+    document.getElementById("fileInput").addEventListener("change", (e) => onSaveFile(e.target.files[0]));
+    document.getElementById("tagFileInput").addEventListener("change", (e) => onTagFile(e.target.files[0]));
 
     const dropzone = document.getElementById("dropzone");
-    const fileInput = document.getElementById("fileInput");
-    const tagFileInput = document.getElementById("tagFileInput");
-
-    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
-    tagFileInput.addEventListener("change", (e) => handleTagFile(e.target.files[0]));
-
     dropzone.addEventListener("dragover", (e) => {
       e.preventDefault();
       dropzone.classList.add("dragover");
     });
-
     dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-
     dropzone.addEventListener("drop", (e) => {
       e.preventDefault();
       dropzone.classList.remove("dragover");
-      const file = e.dataTransfer.files[0];
-      handleFile(file);
+      onSaveFile(e.dataTransfer.files[0]);
     });
 
-    loadDbrIndex();
+    loadDefaultTags();
   </script>
 </body>
 </html>
