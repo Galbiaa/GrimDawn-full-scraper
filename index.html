@@ -47,9 +47,9 @@
     }
 
     main {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 24px auto;
-      padding: 0 20px 48px;
+      padding: 0 20px 56px;
     }
 
     .dropzone {
@@ -87,7 +87,7 @@
     }
 
     .status-bar {
-      margin-top: 12px;
+      margin-top: 10px;
       font-size: 0.88rem;
       color: var(--muted);
     }
@@ -119,18 +119,77 @@
       font-weight: 700;
     }
 
-    section {
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-top: 24px;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      border-color: var(--accent);
+      background: rgba(212, 155, 53, 0.16);
+      color: var(--text);
+    }
+
+    .tab-panel {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    section {
+      margin-top: 18px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 18px;
     }
 
+    section:first-child {
+      margin-top: 0;
+    }
+
     section h2 {
       margin: 0 0 12px;
       font-size: 1.05rem;
       color: var(--accent-2);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .toolbar input,
+    .toolbar select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+
+    .toolbar input {
+      min-width: 220px;
     }
 
     table {
@@ -166,6 +225,17 @@
       font-weight: 600;
       background: rgba(76, 195, 138, 0.15);
       color: var(--ok);
+    }
+
+    .pill.warn {
+      background: rgba(229, 169, 60, 0.15);
+      color: var(--warn);
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 12px;
     }
 
     .hidden { display: none; }
@@ -206,40 +276,130 @@
         </div>
       </div>
 
-      <section>
-        <h2>Skills &amp; Masteries</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Skill / Record</th>
-              <th>Rank</th>
-              <th>Offset</th>
-              <th>DBR Path</th>
-            </tr>
-          </thead>
-          <tbody id="skillsBody"></tbody>
-        </table>
-      </section>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-overview" role="tab">Skills &amp; Devotions</button>
+        <button class="tab-btn" data-tab="tab-attributes" role="tab">Attributes &amp; Stats</button>
+        <button class="tab-btn" data-tab="tab-inventory" role="tab">Inventory &amp; Items</button>
+      </div>
 
-      <section>
-        <h2>Devotion Nodes</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Devotion Node</th>
-              <th>Points</th>
-              <th>Sub</th>
-              <th>DBR Path</th>
-            </tr>
-          </thead>
-          <tbody id="devotionsBody"></tbody>
-        </table>
-      </section>
+      <!-- TAB 1: SKILLS & DEVOTIONS -->
+      <div id="tab-overview" class="tab-panel active">
+        <section>
+          <h2>Skills &amp; Masteries</h2>
+          <p class="note">
+            Uses <code>0xED</code> as the primary mask and automatically tests fallback XOR masks on entries outside the main <code>0xED</code> region when out-of-range bytes occur.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Skill / Record</th>
+                <th>Rank</th>
+                <th>Mask</th>
+                <th>Offset</th>
+                <th>DBR Path</th>
+              </tr>
+            </thead>
+            <tbody id="skillsBody"></tbody>
+          </table>
+        </section>
+
+        <section>
+          <h2>Devotion Nodes</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Devotion Node</th>
+                <th>Points</th>
+                <th>Sub</th>
+                <th>Mask</th>
+                <th>DBR Path</th>
+              </tr>
+            </thead>
+            <tbody id="devotionsBody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- TAB 2: ATTRIBUTES & STATS -->
+      <div id="tab-attributes" class="tab-panel">
+        <section>
+          <h2>Core Attributes &amp; Progression Signals</h2>
+          <p class="note">
+            Extracted locally from the decrypted save stream. Because rolling-key transitions affect multi-byte fields across sections, candidate floats/counters are paired with their byte offsets so you can verify exact values against your character sheet.
+          </p>
+          <div class="grid" id="attrSummaryCards"></div>
+        </section>
+
+        <section>
+          <h2>Detected Float &amp; Counter Candidates</h2>
+          <div class="toolbar">
+            <input id="attrFilter" type="text" placeholder="Filter by offset, kind, or value..." />
+            <select id="attrKindFilter">
+              <option value="all">All Candidate Types</option>
+              <option value="float32">Float32 Values</option>
+              <option value="u32">Small U32 Counters</option>
+            </select>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Decoded Value</th>
+                <th>Hex (LE)</th>
+                <th>Offset</th>
+              </tr>
+            </thead>
+            <tbody id="attributesBody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- TAB 3: INVENTORY & ITEMS -->
+      <div id="tab-inventory" class="tab-panel">
+        <section>
+          <h2>Inventory &amp; Item Records</h2>
+          <p class="note">
+            Scans decrypted stream masks for <code>records/items/</code> and <code>records/controllers/itemskill</code> paths, resolving names through <code>dbr_tag_index.json</code> when available.
+          </p>
+          <div class="toolbar">
+            <input id="invFilter" type="text" placeholder="Filter items by name, category, or .dbr path..." />
+            <select id="invCategoryFilter">
+              <option value="all">All Categories</option>
+              <option value="equipment">Equipment / Weapons / Armor</option>
+              <option value="components">Components / Augments / Relics</option>
+              <option value="consumables">Potions / Consumables / Other</option>
+            </select>
+            <select id="invMaskFilter">
+              <option value="all">All Masks</option>
+              <option value="0x00">Mask 0x00</option>
+              <option value="0xED">Mask 0xED</option>
+              <option value="0x94">Mask 0x94</option>
+            </select>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Item / Record</th>
+                <th>Category</th>
+                <th>Mask</th>
+                <th>Offset</th>
+                <th>DBR Path</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </section>
+      </div>
     </div>
   </main>
 
   <script>
     let dbrIndex = {};
+    let currentState = {
+      attributes: [],
+      summary: {},
+      inventory: [],
+    };
 
     async function loadDbrIndex() {
       const statusEl = document.getElementById("indexStatus");
@@ -378,13 +538,12 @@
       const magic = new TextDecoder("ascii").decode(magicBytes);
       const version = dec.readU32(true);
       const name = dec.readWString();
-      // Keep updateKey = true so the rolling key stays synchronized with the stream
       const sex = dec.readU8(true);
       const classTag = dec.readString();
       const level = dec.readU32(true);
       const hardcore = dec.readU8(true) !== 0;
 
-      return { magic, version, name, sex, classTag, level, hardcore };
+      return { magic, version, name, sex, classTag, level, hardcore, headerEndPos: dec.pos };
     }
 
     function findAsciiNeedle(haystack, needle, fromIndex = 0) {
@@ -405,24 +564,83 @@
       return -1;
     }
 
-    function extractSkillsAndDevotions(buf, mask = 0xed) {
+    function isValidEntryFields(rank, flag, sub, isDevotion) {
+      const flagOk = flag === 0 || flag === 1;
+      const subOk = sub <= 32;
+      if (isDevotion) {
+        return flagOk && subOk && rank >= 1 && rank <= 20;
+      }
+      return flagOk && subOk && rank <= 100;
+    }
+
+    // Fallback: when 0xED yields out-of-range fields outside the main 0xED region,
+    // test local masks around dbrEnd to find a valid (rank, flag, sub) tuple.
+    function resolveEntryWithLocalMask(baseBuf, dbrEnd, isDevotion, primaryMask = 0xed) {
+      const rank0 = dbrEnd < baseBuf.length ? baseBuf[dbrEnd] : 0;
+      const flag0 = dbrEnd + 4 < baseBuf.length ? baseBuf[dbrEnd + 4] : 0;
+      const sub0 = dbrEnd + 6 < baseBuf.length ? baseBuf[dbrEnd + 6] : 0;
+
+      if (isValidEntryFields(rank0, flag0, sub0, isDevotion)) {
+        return {
+          rank: rank0,
+          flag: flag0,
+          sub: sub0,
+          maskHex: `0x${primaryMask.toString(16).toUpperCase().padStart(2, "0")}`,
+          fallbackUsed: false,
+        };
+      }
+
+      const priorityMasks = [0x94, 0xcd, 0x00];
+      const orderedMasks = [...priorityMasks];
+      for (let m = 0; m < 256; m++) {
+        if (!orderedMasks.includes(m) && m !== primaryMask) {
+          orderedMasks.push(m);
+        }
+      }
+
+      for (const m of orderedMasks) {
+        const diff = (primaryMask ^ m) & 0xff;
+        const r = dbrEnd < baseBuf.length ? ((rank0 ^ diff) & 0xff) : 0;
+        const f = dbrEnd + 4 < baseBuf.length ? ((flag0 ^ diff) & 0xff) : 0;
+        const s = dbrEnd + 6 < baseBuf.length ? ((sub0 ^ diff) & 0xff) : 0;
+
+        if (isValidEntryFields(r, f, s, isDevotion)) {
+          return {
+            rank: r,
+            flag: f,
+            sub: s,
+            maskHex: `0x${m.toString(16).toUpperCase().padStart(2, "0")}`,
+            fallbackUsed: true,
+          };
+        }
+      }
+
+      return null;
+    }
+
+    function extractSkillsAndDevotions(baseBuf, primaryMask = 0xed) {
+      const maskedBuf = new Uint8Array(baseBuf.length);
+      for (let i = 0; i < baseBuf.length; i++) {
+        maskedBuf[i] = (baseBuf[i] ^ primaryMask) & 0xff;
+      }
+
       const skills = [];
       const devotions = [];
       const marker = "records/skills/";
       let idx = 0;
 
-      while (idx < buf.length) {
-        const start = findAsciiNeedle(buf, marker, idx);
+      while (idx < maskedBuf.length) {
+        const start = findAsciiNeedle(maskedBuf, marker, idx);
         if (start === -1) break;
 
-        const end = findAsciiNeedle(buf, ".dbr", start);
+        const end = findAsciiNeedle(maskedBuf, ".dbr", start);
         if (end === -1) {
           idx = start + marker.length;
           continue;
         }
 
         const dbrEnd = end + 4;
-        const pathBytes = buf.slice(start, dbrEnd);
+        const pathBytes = maskedBuf.slice(start, dbrEnd);
         let printable = true;
         for (let i = 0; i < pathBytes.length; i++) {
           const b = pathBytes[i];
@@ -435,26 +653,27 @@
         if (printable) {
           const path = new TextDecoder("ascii").decode(pathBytes);
           const lowerPath = path.toLowerCase();
-          const rank = dbrEnd < buf.length ? buf[dbrEnd] : 0;
-          const flag = dbrEnd + 4 < buf.length ? buf[dbrEnd + 4] : 0;
-          const sub = dbrEnd + 6 < buf.length ? buf[dbrEnd + 6] : 0;
-
           const isPotionMod = lowerPath.includes("/potionmodifiers/");
           const isDevotion = lowerPath.includes("/devotion/");
 
-          if (!isPotionMod && (flag === 0 || flag === 1) && rank <= 100) {
-            const item = {
-              offset: start,
-              path,
-              name: resolveDbrName(path),
-              rank,
-              flag,
-              sub,
-            };
-            if (isDevotion) {
-              if (rank > 0 && rank <= 20) devotions.push(item);
-            } else {
-              skills.push(item);
+          if (!isPotionMod) {
+            const resolved = resolveEntryWithLocalMask(maskedBuf, dbrEnd, isDevotion, primaryMask);
+            if (resolved) {
+              const item = {
+                offset: start,
+                path,
+                name: resolveDbrName(path),
+                rank: resolved.rank,
+                flag: resolved.flag,
+                sub: resolved.sub,
+                maskHex: resolved.maskHex,
+                fallbackUsed: resolved.fallbackUsed,
+              };
+              if (isDevotion) {
+                devotions.push(item);
+              } else {
+                skills.push(item);
+              }
             }
           }
         }
@@ -462,16 +681,230 @@
         idx = dbrEnd;
       }
 
-      return { skills, devotions, mask };
+      return { skills, devotions };
+    }
+
+    function extractAttributesAndStats(baseBuf, header) {
+      const view = new DataView(baseBuf.buffer, baseBuf.byteOffset, baseBuf.byteLength);
+      const candidates = [];
+      const limit = Math.min(baseBuf.length - 4, 2048);
+
+      for (let off = 0; off < limit; off += 4) {
+        const u32 = view.getUint32(off, true);
+        const f32 = view.getFloat32(off, true);
+
+        if (Number.isFinite(f32) && Math.abs(f32) > 0.01 && Math.abs(f32) < 500000) {
+          const rounded = Math.round(f32 * 100) / 100;
+          if (Math.abs(f32 - Math.round(f32)) < 0.001 || (Math.abs(f32) >= 1 && Math.abs(f32) <= 10000)) {
+            candidates.push({
+              kind: "float32",
+              value: rounded,
+              rawDisplay: rounded.toLocaleString(undefined, { maximumFractionDigits: 2 }),
+              hex: `0x${u32.toString(16).toUpperCase().padStart(8, "0")}`,
+              offset: off + 4,
+            });
+          }
+        } else if (u32 > 0 && u32 <= 5000000) {
+          candidates.push({
+            kind: "u32",
+            value: u32,
+            rawDisplay: u32.toLocaleString(),
+            hex: `0x${u32.toString(16).toUpperCase().padStart(8, "0")}`,
+            offset: off + 4,
+          });
+        }
+      }
+
+      const topFloats = candidates.filter((c) => c.kind === "float32").slice(0, 3);
+      const summary = {
+        level: header.level,
+        headerBytes: header.headerEndPos,
+        candidateCount: candidates.length,
+        firstFloat: topFloats[0] ? `${topFloats[0].rawDisplay} (@0x${topFloats[0].offset.toString(16).toUpperCase()})` : "—",
+      };
+
+      return { candidates: candidates.slice(0, 120), summary };
+    }
+
+    function classifyItemCategory(lowerPath) {
+      if (
+        lowerPath.includes("/components/") ||
+        lowerPath.includes("/relics/") ||
+        lowerPath.includes("/augments/") ||
+        lowerPath.includes("/enchantments/")
+      ) {
+        return "components";
+      }
+      if (
+        lowerPath.includes("/weapons/") ||
+        lowerPath.includes("/armor/") ||
+        lowerPath.includes("/accessories/") ||
+        lowerPath.includes("/equipment/") ||
+        lowerPath.includes("/gear/")
+      ) {
+        return "equipment";
+      }
+      return "consumables";
+    }
+
+    function extractInventoryItems(dec) {
+      const masksToScan = [0x00, 0xed, 0x94];
+      const markers = ["records/items/", "records/controllers/itemskill"];
+      const seen = new Set();
+      const items = [];
+
+      for (const mask of masksToScan) {
+        const buf = dec.decryptFlatFromByte4(mask);
+        for (const marker of markers) {
+          let idx = 0;
+          while (idx < buf.length) {
+            const start = findAsciiNeedle(buf, marker, idx);
+            if (start === -1) break;
+            const end = findAsciiNeedle(buf, ".dbr", start);
+            if (end === -1) {
+              idx = start + marker.length;
+              continue;
+            }
+            const dbrEnd = end + 4;
+            const pathBytes = buf.slice(start, dbrEnd);
+            let printable = true;
+            for (let i = 0; i < pathBytes.length; i++) {
+              const b = pathBytes[i];
+              if (b < 32 || b >= 127) {
+                printable = false;
+                break;
+              }
+            }
+            if (printable) {
+              const path = new TextDecoder("ascii").decode(pathBytes);
+              const dedupeKey = `${path.toLowerCase()}@${start}`;
+              if (!seen.has(dedupeKey)) {
+                seen.add(dedupeKey);
+                items.push({
+                  offset: start + 4,
+                  path,
+                  name: resolveDbrName(path),
+                  category: classifyItemCategory(path.toLowerCase()),
+                  maskHex: `0x${mask.toString(16).toUpperCase().padStart(2, "0")}`,
+                });
+              }
+            }
+            idx = dbrEnd;
+          }
+        }
+      }
+
+      return items;
+    }
+
+    function renderAttributesTab() {
+      const { candidates, summary } = currentState;
+      const filterText = document.getElementById("attrFilter").value.trim().toLowerCase();
+      const kindFilter = document.getElementById("attrKindFilter").value;
+
+      const cardsEl = document.getElementById("attrSummaryCards");
+      cardsEl.innerHTML = `
+        <div class="card">
+          <div class="label">Character Level</div>
+          <div class="value">${summary.level ?? "—"}</div>
+        </div>
+        <div class="card">
+          <div class="label">Header End Offset</div>
+          <div class="value mono">${summary.headerBytes != null ? `0x${summary.headerBytes.toString(16).toUpperCase()}` : "—"}</div>
+        </div>
+        <div class="card">
+          <div class="label">First Float Candidate</div>
+          <div class="value">${escapeHtml(summary.firstFloat ?? "—")}</div>
+        </div>
+        <div class="card">
+          <div class="label">Scanned Candidates</div>
+          <div class="value">${(summary.candidateCount ?? 0).toLocaleString()}</div>
+        </div>
+      `;
+
+      const filtered = candidates.filter((c) => {
+        if (kindFilter !== "all" && c.kind !== kindFilter) return false;
+        if (!filterText) return true;
+        const offHex = `0x${c.offset.toString(16).toLowerCase()}`;
+        return (
+          c.kind.toLowerCase().includes(filterText) ||
+          c.rawDisplay.toLowerCase().includes(filterText) ||
+          c.hex.toLowerCase().includes(filterText) ||
+          offHex.includes(filterText)
+        );
+      });
+
+      const tbody = document.getElementById("attributesBody");
+      tbody.innerHTML = "";
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="mono">No matching attribute/stat candidates.</td></tr>`;
+        return;
+      }
+
+      for (const c of filtered) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="pill ${c.kind === "float32" ? "" : "warn"}">${escapeHtml(c.kind)}</span></td>
+          <td><strong>${escapeHtml(c.rawDisplay)}</strong></td>
+          <td class="mono">${escapeHtml(c.hex)}</td>
+          <td class="mono">0x${c.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderInventoryTab() {
+      const filterText = document.getElementById("invFilter").value.trim().toLowerCase();
+      const catFilter = document.getElementById("invCategoryFilter").value;
+      const maskFilter = document.getElementById("invMaskFilter").value;
+
+      const filtered = currentState.inventory.filter((item) => {
+        if (catFilter !== "all" && item.category !== catFilter) return false;
+        if (maskFilter !== "all" && item.maskHex.toLowerCase() !== maskFilter.toLowerCase()) return false;
+        if (!filterText) return true;
+        return (
+          item.name.toLowerCase().includes(filterText) ||
+          item.path.toLowerCase().includes(filterText) ||
+          item.category.toLowerCase().includes(filterText)
+        );
+      });
+
+      const tbody = document.getElementById("inventoryBody");
+      tbody.innerHTML = "";
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="mono">No matching item or inventory records found.</td></tr>`;
+        return;
+      }
+
+      for (const item of filtered) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td><span class="pill">${escapeHtml(item.category)}</span></td>
+          <td class="mono">${escapeHtml(item.maskHex)}</td>
+          <td class="mono">0x${item.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
+          <td class="mono">${escapeHtml(item.path)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
     }
 
     function renderSave(fileName, uint8Array) {
       const dec = new GDCDecryptor(uint8Array);
       const header = parseHeader(dec);
-      const skillBuffer = dec.decryptFlatFromByte4(0xed);
-      const { skills, devotions } = extractSkillsAndDevotions(skillBuffer, 0xed);
+      const baseBuffer = dec.decryptFlatFromByte4(0x00);
 
+      const { skills, devotions } = extractSkillsAndDevotions(baseBuffer, 0xed);
       const devotionPoints = devotions.reduce((acc, d) => acc + d.rank, 0);
+
+      const { candidates, summary } = extractAttributesAndStats(baseBuffer, header);
+      const inventory = extractInventoryItems(dec);
+
+      currentState = {
+        attributes: candidates,
+        summary,
+        inventory,
+      };
 
       document.getElementById("fileStatus").textContent =
         `Parsed ${fileName} (${uint8Array.byteLength.toLocaleString()} bytes) — Magic: ${header.magic}, Version: ${header.version}`;
@@ -489,7 +922,8 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${escapeHtml(s.name)}</strong></td>
-          <td><span class="pill">Rank ${s.rank}</span></td>
+          <td><span class="pill ${s.fallbackUsed ? "warn" : ""}">Rank ${s.rank}</span></td>
+          <td class="mono">${escapeHtml(s.maskHex)}</td>
           <td class="mono">0x${s.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
           <td class="mono">${escapeHtml(s.path)}</td>
         `;
@@ -502,12 +936,16 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${escapeHtml(d.name)}</strong></td>
-          <td><span class="pill">${d.rank} pt${d.rank === 1 ? "" : "s"}</span></td>
+          <td><span class="pill ${d.fallbackUsed ? "warn" : ""}">${d.rank} pt${d.rank === 1 ? "" : "s"}</span></td>
           <td class="mono">${d.sub}</td>
+          <td class="mono">${escapeHtml(d.maskHex)}</td>
           <td class="mono">${escapeHtml(d.path)}</td>
         `;
         devotionsBody.appendChild(tr);
       }
+
+      renderAttributesTab();
+      renderInventoryTab();
 
       document.getElementById("viewerContent").classList.remove("hidden");
     }
@@ -529,6 +967,21 @@
         document.getElementById("fileStatus").textContent = `Error parsing ${file.name}: ${err.message}`;
       }
     }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("attrFilter").addEventListener("input", renderAttributesTab);
+    document.getElementById("attrKindFilter").addEventListener("change", renderAttributesTab);
+    document.getElementById("invFilter").addEventListener("input", renderInventoryTab);
+    document.getElementById("invCategoryFilter").addEventListener("change", renderInventoryTab);
+    document.getElementById("invMaskFilter").addEventListener("change", renderInventoryTab);
 
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
