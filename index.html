@@ -215,3 +215,321 @@
   <div class="container">
     <header>
       <h1>Grim Dawn Save Viewer</h1>
+      <span class="privacy-badge">100% Local &bull; Files never leave your browser</span>
+    </header>
+
+    <div class="status-bar">
+      <span id="statusDbr" class="pill warn">dbr_tag_index.json: loading...</span>
+      <span id="statusGame" class="pill warn">gd_game_data.json: loading...</span>
+      <span id="statusSave" class="pill">Save file: waiting</span>
+    </div>
+
+    <div id="errorBox" class="error"></div>
+
+    <div id="dropZone" class="drop-zone">
+      <h2>Drop your <code>.gdc</code> save file here</h2>
+      <p>Click to browse, or drop <code>.gdc</code> (and optionally <code>dbr_tag_index.json</code> / <code>gd_game_data.json</code> if opening locally).</p>
+      <input id="fileInput" type="file" multiple accept=".gdc,.json" />
+    </div>
+
+    <div id="results" class="hidden">
+      <div class="summary-grid">
+        <div class="card">
+          <div class="label">Character</div>
+          <div id="charName" class="value">—</div>
+        </div>
+        <div class="card">
+          <div class="label">Class</div>
+          <div id="charClass" class="value">—</div>
+        </div>
+        <div class="card">
+          <div class="label">Level</div>
+          <div id="charLevel" class="value">—</div>
+        </div>
+        <div class="card">
+          <div class="label">Skills Found</div>
+          <div id="skillCount" class="value">0</div>
+        </div>
+        <div class="card">
+          <div class="label">Devotions Found</div>
+          <div id="devotionCount" class="value">0</div>
+        </div>
+        <div class="card">
+          <div class="label">Items / Gear Found</div>
+          <div id="itemCount" class="value">0</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab-buttons">
+          <button class="tab-btn active" data-tab="skills">Skills</button>
+          <button class="tab-btn" data-tab="devotions">Devotions</button>
+          <button class="tab-btn" data-tab="items">Items &amp; Gear</button>
+          <button class="tab-btn" data-tab="other">Other .dbr Paths</button>
+        </div>
+        <input id="searchBox" class="search-box" type="search" placeholder="Filter by name, description, or path..." />
+      </div>
+
+      <div id="listContainer" class="list"></div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let dbrIndex = {};
+    let gameData = { classes: {}, skills: {}, devotions: {}, items: {}, affixes: {} };
+    let parsedSave = { skills: [], devotions: [], items: [], other: [] };
+    let activeTab = "skills";
+
+    const statusDbr = document.getElementById("statusDbr");
+    const statusGame = document.getElementById("statusGame");
+    const statusSave = document.getElementById("statusSave");
+    const errorBox = document.getElementById("errorBox");
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const resultsEl = document.getElementById("results");
+    const listContainer = document.getElementById("listContainer");
+    const searchBox = document.getElementById("searchBox");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+
+    function setPill(el, text, kind = "") {
+      el.textContent = text;
+      el.className = "pill" + (kind ? " " + kind : "");
+    }
+
+    // Auto-load JSON databases when served from GitHub Pages or local HTTP server
+    async function tryAutoLoad() {
+      try {
+        const res = await fetch("./dbr_tag_index.json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        dbrIndex = await res.json();
+        setPill(statusDbr, `dbr_tag_index.json: ${Object.keys(dbrIndex).length.toLocaleString()} records`, "ok");
+      } catch {
+        setPill(statusDbr, "dbr_tag_index.json: drop file manually (or run HTTP server)", "warn");
+      }
+
+      try {
+        const res = await fetch("./gd_game_data.json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        gameData = await res.json();
+        setPill(statusGame, `gd_game_data.json: loaded`, "ok");
+      } catch {
+        setPill(statusGame, "gd_game_data.json: optional (not auto-loaded)", "warn");
+      }
+    }
+
+    // Grim Dawn rolling XOR decryption (matches standard .gdc format)
+    function decryptGdc(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      if (bytes.length < 4) throw new Error("File is too small to be a valid .gdc save.");
+
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const rawKey = dv.getUint32(0, true);
+      let key = rawKey ^ 0x55555555;
+
+      // Build 256-entry uint32 key table
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        key = (((key >>> 1) | (key << 31)) >>> 0);
+        key = Math.imul(key, 39916801) >>> 0;
+        table[i] = key;
+      }
+
+      const out = new Uint8Array(bytes.length - 4);
+      let k = rawKey ^ 0x55555555;
+
+      for (let i = 0; i < out.length; i++) {
+        const b = bytes[i + 4];
+        out[i] = b ^ (k & 0xff);
+        k = (k ^ table[b]) >>> 0;
+      }
+      return out;
+    }
+
+    // Extract ASCII .dbr paths and header clues from decrypted bytes
+    function extractHeaderAndDbrs(decBytes) {
+      const dv = new DataView(decBytes.buffer, decBytes.byteOffset, decBytes.byteLength);
+      const decoder = new TextDecoder("utf-8", { fatal: false });
+      const text = decoder.decode(decBytes);
+
+      // Character Name (UTF-16LE length-prefixed near start of header)
+      let charName = "Unknown";
+      let classTag = "";
+      let level = "—";
+
+      // Find tagSkillClassNameXXXX directly in decrypted stream
+      const classMatch = text.match(/tagSkillClassName\d{2,4}/i);
+      if (classMatch) classTag = classMatch[0];
+
+      // Attempt standard header read: magic(4), version(4), nameLen(4), utf16le name
+      try {
+        if (decBytes.length >= 16) {
+          const nameLen = dv.getUint32(8, true);
+          if (nameLen > 0 && nameLen < 64 && 12 + nameLen * 2 <= decBytes.length) {
+            const nameSlice = decBytes.slice(12, 12 + nameLen * 2);
+            const candidate = new TextDecoder("utf-16le").decode(nameSlice).replace(/\0/g, "").trim();
+            if (candidate) charName = candidate;
+          }
+        }
+      } catch {}
+
+      // Fallback regex search for level isn't reliable across versions;
+      // pull every unique "records/.../*.dbr" string cleanly
+      const dbrRegex = /records\/[a-zA-Z0-9_\/\-]+\.dbr/gi;
+      const dbrSet = new Set();
+      let m;
+      while ((m = dbrRegex.exec(text)) !== null) {
+        dbrSet.add(m[0].toLowerCase());
+      }
+
+      const className =
+        (classTag && gameData.classes && (gameData.classes[classTag] || gameData.classes[classTag.toLowerCase()])) ||
+        classTag ||
+        "Unknown";
+
+      // Categorize extracted .dbr records
+      const skills = [];
+      const devotions = [];
+      const items = [];
+      const other = [];
+
+      for (const path of Array.from(dbrSet).sort()) {
+        const entry = dbrIndex[path] || { name: "", desc: "", tags: {} };
+        const rec = {
+          path,
+          name: entry.name || path.split("/").pop().replace(".dbr", ""),
+          desc: entry.desc || "",
+          hasExactMatch: Boolean(dbrIndex[path]),
+        };
+
+        if (path.includes("/devotion/") || path.includes("constellation")) {
+          devotions.push(rec);
+        } else if (path.includes("/skills/")) {
+          skills.push(rec);
+        } else if (path.includes("/items/")) {
+          items.push(rec);
+        } else {
+          other.push(rec);
+        }
+      }
+
+      return { charName, className, classTag, level, skills, devotions, items, other };
+    }
+
+    function render() {
+      const query = searchBox.value.trim().toLowerCase();
+      const items = (parsedSave[activeTab] || []).filter((r) => {
+        if (!query) return true;
+        return (
+          r.name.toLowerCase().includes(query) ||
+          r.desc.toLowerCase().includes(query) ||
+          r.path.toLowerCase().includes(query)
+        );
+      });
+
+      listContainer.innerHTML = "";
+      if (items.length === 0) {
+        listContainer.innerHTML = `<div class="item"><div class="item-desc" style="color:var(--muted)">No entries match.</div></div>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const r of items) {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="item-title">${escapeHtml(r.name)}</div>
+          ${r.desc ? `<div class="item-desc">${escapeHtml(r.desc)}</div>` : ""}
+          <div class="item-path">${escapeHtml(r.path)}</div>
+        `;
+        frag.appendChild(div);
+      }
+      listContainer.appendChild(frag);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function handleFiles(fileList) {
+      clearError();
+      for (const file of fileList) {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".json")) {
+          try {
+            const json = JSON.parse(await file.text());
+            if (lower.includes("dbr_tag_index") || Object.keys(json).some((k) => k.endsWith(".dbr"))) {
+              dbrIndex = json;
+              setPill(statusDbr, `dbr_tag_index.json: ${Object.keys(dbrIndex).length.toLocaleString()} records`, "ok");
+            } else if (json.classes || json.skills) {
+              gameData = json;
+              setPill(statusGame, `gd_game_data.json: loaded`, "ok");
+            }
+          } catch (e) {
+            showError(`Failed to parse ${file.name}: ${e.message}`);
+          }
+        } else if (lower.endsWith(".gdc")) {
+          try {
+            const buf = await file.arrayBuffer();
+            const dec = decryptGdc(buf);
+            parsedSave = extractHeaderAndDbrs(dec);
+
+            document.getElementById("charName").textContent = parsedSave.charName;
+            document.getElementById("charClass").textContent = parsedSave.className;
+            document.getElementById("charLevel").textContent = parsedSave.level;
+            document.getElementById("skillCount").textContent = parsedSave.skills.length;
+            document.getElementById("devotionCount").textContent = parsedSave.devotions.length;
+            document.getElementById("itemCount").textContent = parsedSave.items.length;
+
+            setPill(statusSave, `Save file: ${file.name} (${parsedSave.skills.length} skills, ${parsedSave.items.length} items)`, "ok");
+            resultsEl.classList.remove("hidden");
+            render();
+          } catch (e) {
+            showError(`Failed to read ${file.name}: ${e.message}`);
+          }
+        }
+      }
+    }
+
+    // Drag & Drop events
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+
+    // Tabs & Search
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+    searchBox.addEventListener("input", render);
+
+    tryAutoLoad();
+  </script>
+</body>
+</html>
