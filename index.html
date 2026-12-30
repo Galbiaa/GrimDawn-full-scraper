@@ -396,7 +396,7 @@
   <script>
     let dbrIndex = {};
     let currentState = {
-      attributes: [],
+      candidates: [],
       summary: {},
       inventory: [],
     };
@@ -566,15 +566,13 @@
 
     function isValidEntryFields(rank, flag, sub, isDevotion) {
       const flagOk = flag === 0 || flag === 1;
-      const subOk = sub <= 32;
+      const subOk = sub <= 64;
       if (isDevotion) {
         return flagOk && subOk && rank >= 1 && rank <= 20;
       }
       return flagOk && subOk && rank <= 100;
     }
 
-    // Fallback: when 0xED yields out-of-range fields outside the main 0xED region,
-    // test local masks around dbrEnd to find a valid (rank, flag, sub) tuple.
     function resolveEntryWithLocalMask(baseBuf, dbrEnd, isDevotion, primaryMask = 0xed) {
       const rank0 = dbrEnd < baseBuf.length ? baseBuf[dbrEnd] : 0;
       const flag0 = dbrEnd + 4 < baseBuf.length ? baseBuf[dbrEnd + 4] : 0;
@@ -798,7 +796,8 @@
     }
 
     function renderAttributesTab() {
-      const { candidates, summary } = currentState;
+      const candidates = Array.isArray(currentState.candidates) ? currentState.candidates : [];
+      const summary = currentState.summary || {};
       const filterText = document.getElementById("attrFilter").value.trim().toLowerCase();
       const kindFilter = document.getElementById("attrKindFilter").value;
 
@@ -854,11 +853,12 @@
     }
 
     function renderInventoryTab() {
+      const inventory = Array.isArray(currentState.inventory) ? currentState.inventory : [];
       const filterText = document.getElementById("invFilter").value.trim().toLowerCase();
       const catFilter = document.getElementById("invCategoryFilter").value;
       const maskFilter = document.getElementById("invMaskFilter").value;
 
-      const filtered = currentState.inventory.filter((item) => {
+      const filtered = inventory.filter((item) => {
         if (catFilter !== "all" && item.category !== catFilter) return false;
         if (maskFilter !== "all" && item.maskHex.toLowerCase() !== maskFilter.toLowerCase()) return false;
         if (!filterText) return true;
@@ -901,9 +901,9 @@
       const inventory = extractInventoryItems(dec);
 
       currentState = {
-        attributes: candidates,
-        summary,
-        inventory,
+        candidates: Array.isArray(candidates) ? candidates : [],
+        summary: summary || {},
+        inventory: Array.isArray(inventory) ? inventory : [],
       };
 
       document.getElementById("fileStatus").textContent =
