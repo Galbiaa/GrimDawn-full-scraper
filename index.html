@@ -47,7 +47,7 @@
     }
 
     main {
-      max-width: 1200px;
+      max-width: 1220px;
       margin: 24px auto;
       padding: 0 20px 64px;
     }
@@ -273,7 +273,7 @@
 <body>
   <header>
     <h1>Grim Dawn Local Save Viewer</h1>
-    <p>100% client-side .GDC parser — save files stay strictly in your browser memory and are never uploaded.</p>
+    <p>100% client-side .GDC parser — save files and tag lookups stay strictly in your browser memory.</p>
   </header>
 
   <main>
@@ -281,6 +281,8 @@
       <div><strong>Drop a <code>player.gdc</code> file here</strong> or choose one from your local save folder</div>
       <label class="btn" for="fileInput">Select player.gdc</label>
       <input id="fileInput" type="file" accept=".gdc" />
+      <label class="btn small" for="tagFileInput" style="margin-left: 8px;">Load Tag JSON</label>
+      <input id="tagFileInput" type="file" accept=".json" />
       <div id="indexStatus" class="status-bar">Checking local <code>dbr_tag_index.json</code>...</div>
       <div id="fileStatus" class="status-bar">No save loaded yet.</div>
     </div>
@@ -300,8 +302,8 @@
           <div id="charClassSex" class="value">—</div>
         </div>
         <div class="card">
-          <div class="label">Devotion Points Allocated</div>
-          <div id="devotionTotal" class="value">—</div>
+          <div class="label">Unique DBRs (256-Mask Sweep)</div>
+          <div id="sweepTotals" class="value">—</div>
         </div>
       </div>
 
@@ -316,12 +318,12 @@
         <section>
           <h2>Skills &amp; Masteries</h2>
           <p class="note">
-            Uses <code>0xED</code> as the primary mask and automatically tests fallback XOR masks on entries outside the main <code>0xED</code> region when out-of-range bytes occur.
+            Combines <code>0xED</code> rank parsing with the 256-mask <code>records/.../*.dbr</code> sweep so skills found under any local mask drift still appear with resolved tag names.
           </p>
           <table>
             <thead>
               <tr>
-                <th>Skill / Record</th>
+                <th>Resolved Name</th>
                 <th>Rank</th>
                 <th>Mask</th>
                 <th>Offset</th>
@@ -337,7 +339,7 @@
           <table>
             <thead>
               <tr>
-                <th>Devotion Node</th>
+                <th>Resolved Name</th>
                 <th>Points</th>
                 <th>Sub</th>
                 <th>Mask</th>
@@ -352,18 +354,15 @@
       <!-- TAB 2: ATTRIBUTES & STATS -->
       <div id="tab-attributes" class="tab-panel">
         <section>
-          <h2>Confirmed Header &amp; Allocation Stats</h2>
+          <h2>Confirmed Header &amp; Sweep Summary</h2>
           <p class="note">
-            Unlike raw-byte float guesses, these values are directly confirmed from the header and parsed skill/devotion records. Unlabeled multi-byte fields in `.gdc` sections vary by section and rolling-key step, so use the <strong>Offset Inspector</strong> below to check exact `u32` / `float32` / `u8` values at any known offset.
+            Shows values directly confirmed from the save header and 256-mask `.dbr` sweep, plus an offset probe for checking exact `u8` / `u32` / `float32` values at any offset.
           </p>
           <div class="grid" id="confirmedStatCards"></div>
         </section>
 
         <section>
           <h2>Local Offset &amp; Field Inspector</h2>
-          <p class="note">
-            Enter a hex offset (e.g. <code>0x002AA8</code> or <code>10920</code>) to read <code>u8</code>, <code>u32</code>, and <code>float32</code> both raw-decrypted (mask <code>0x00</code>) and with mask <code>0xED</code> right in your browser.
-          </p>
           <div class="toolbar">
             <input id="probeOffsetInput" type="text" placeholder="Hex or decimal offset (e.g. 0x002AA8)..." />
             <button id="probeRunBtn" class="btn small" type="button">Inspect Offset</button>
@@ -395,7 +394,7 @@
         <section>
           <h2>Inventory Items, Prefixes, Suffixes &amp; Components</h2>
           <p class="note">
-            Groups item records in <code>records/items/</code> with nearby <strong>Prefix</strong>, <strong>Suffix</strong>, <strong>Component / Relic</strong>, <strong>Augment</strong>, and <strong>Item Skill</strong> paths found in the local window after each item record.
+            Sweeps all 256 masks for <code>records/items/</code> and nearby affix/component/augment/itemskill `.dbr` paths, resolving every path through your loaded tag JSON.
           </p>
           <div class="toolbar">
             <input id="invFilter" type="text" placeholder="Filter by item, prefix, suffix, component, or path..." />
@@ -437,20 +436,31 @@
       header: null,
       skillsCount: 0,
       devotionPoints: 0,
+      sweepCounts: { skills: 0, devotions: 0, items: 0 },
       statContexts: [],
       inventory: [],
     };
+
+    function applyTagDictionary(jsonObj) {
+      if (!jsonObj || typeof jsonObj !== "object") return 0;
+      let count = 0;
+      for (const [k, v] of Object.entries(jsonObj)) {
+        dbrIndex[k.toLowerCase()] = v;
+        count++;
+      }
+      return count;
+    }
 
     async function loadDbrIndex() {
       const statusEl = document.getElementById("indexStatus");
       try {
         const res = await fetch("./dbr_tag_index.json", { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        dbrIndex = await res.json();
-        const count = Object.keys(dbrIndex).length;
-        statusEl.textContent = `Loaded dbr_tag_index.json (${count.toLocaleString()} records).`;
+        const data = await res.json();
+        const count = applyTagDictionary(data);
+        statusEl.textContent = `Loaded dbr_tag_index.json (${count.toLocaleString()} entries).`;
       } catch (err) {
-        statusEl.textContent = `dbr_tag_index.json not loaded (${err.message}); falling back to DBR filenames.`;
+        statusEl.textContent = `dbr_tag_index.json not auto-loaded (${err.message}); you can also click "Load Tag JSON" above.`;
       }
     }
 
@@ -461,6 +471,7 @@
         if (typeof entry === "string") return entry;
         if (entry.name) return entry.name;
         if (entry.tag) return entry.tag;
+        if (entry.label) return entry.label;
       }
       const parts = path.split("/");
       return parts[parts.length - 1].replace(/\.dbr$/i, "");
@@ -554,6 +565,17 @@
         return new TextDecoder("utf-16le", { fatal: false }).decode(bytes);
       }
 
+      decryptFromPos(startPos, mask = 0x00) {
+        const out = new Uint8Array(this.buf.length - startPos);
+        let k = this.key;
+        for (let i = 0; i < out.length; i++) {
+          const rawB = this.buf[startPos + i];
+          out[i] = (((rawB ^ k) & 0xff) ^ mask) & 0xff;
+          k = ((k ^ this.table[rawB]) >>> 0);
+        }
+        return out;
+      }
+
       decryptFlatFromByte4(mask = 0x00) {
         const start = 4;
         const out = new Uint8Array(this.buf.length - start);
@@ -602,6 +624,117 @@
         if (match) return i;
       }
       return -1;
+    }
+
+    function isDbrPathChar(code) {
+      return (
+        (code >= 97 && code <= 122) || // a-z
+        (code >= 65 && code <= 90) ||  // A-Z
+        (code >= 48 && code <= 57) ||  // 0-9
+        code === 95 || // _
+        code === 47 || // /
+        code === 46 || // .
+        code === 45    // -
+      );
+    }
+
+    function scanDbrMatchesInBuffer(buf) {
+      const matches = [];
+      let idx = 0;
+      while (idx < buf.length - 8) {
+        const recStart = findAsciiNeedle(buf, "records/", idx);
+        if (recStart === -1) break;
+        const dbrPos = findAsciiNeedle(buf, ".dbr", recStart + 8);
+        if (dbrPos === -1) {
+          idx = recStart + 8;
+          continue;
+        }
+        const dbrEnd = dbrPos + 4;
+        let valid = true;
+        for (let i = recStart; i < dbrEnd; i++) {
+          if (!isDbrPathChar(buf[i])) {
+            valid = false;
+            break;
+          }
+        }
+        if (valid && dbrEnd - recStart > 12 && dbrEnd - recStart < 240) {
+          const path = new TextDecoder("ascii").decode(buf.slice(recStart, dbrEnd));
+          matches.push({ start: recStart, end: dbrEnd, path });
+          idx = dbrEnd;
+        } else {
+          idx = recStart + 8;
+        }
+      }
+      return matches;
+    }
+
+    // Mirrors the 256-mask regex sweep from gdc_extractor.py on the post-header stream
+    function sweepAllMasks(remainingDecrypted) {
+      const uniqueSkills = new Set();
+      const uniqueDevotions = new Set();
+      const uniqueItems = new Set();
+      const itemRecords = [];
+      const seenItemKey = new Set();
+
+      for (let mask = 0; mask < 256; mask++) {
+        const buf = new Uint8Array(remainingDecrypted.length);
+        for (let i = 0; i < remainingDecrypted.length; i++) {
+          buf[i] = (remainingDecrypted[i] ^ mask) & 0xff;
+        }
+        if (findAsciiNeedle(buf, "records/", 0) === -1) continue;
+
+        const matches = scanDbrMatchesInBuffer(buf);
+        for (let mIdx = 0; mIdx < matches.length; mIdx++) {
+          const m = matches[mIdx];
+          const low = m.path.toLowerCase();
+          if (low.includes("skills/devotion") || low.includes("devotion")) {
+            uniqueDevotions.add(m.path);
+          } else if (low.includes("skills/")) {
+            uniqueSkills.add(m.path);
+          } else if (low.includes("items/")) {
+            uniqueItems.add(m.path);
+            const dedupe = `${low}@${m.start}`;
+            if (!seenItemKey.has(dedupe)) {
+              seenItemKey.add(dedupe);
+              const nearby = [];
+              const seenNear = new Set();
+              for (let k = mIdx + 1; k < matches.length && matches[k].start - m.end <= 240; k++) {
+                const nm = matches[k];
+                const nLow = nm.path.toLowerCase();
+                if (!seenNear.has(nLow)) {
+                  seenNear.add(nLow);
+                  let role = "Related";
+                  if (nLow.includes("/prefix/")) role = "Prefix";
+                  else if (nLow.includes("/suffix/")) role = "Suffix";
+                  else if (nLow.includes("/components/") || nLow.includes("/relics/")) role = "Component";
+                  else if (nLow.includes("/augments/") || nLow.includes("/enchantments/")) role = "Augment";
+                  else if (nLow.includes("/itemskill") || nLow.includes("/skills/")) role = "Item Skill";
+                  nearby.push({
+                    role,
+                    name: resolveDbrName(nm.path),
+                    path: nm.path,
+                  });
+                }
+              }
+              itemRecords.push({
+                offset: m.start,
+                path: m.path,
+                name: resolveDbrName(m.path),
+                category: classifyRecordKind(low),
+                maskHex: `0x${mask.toString(16).toUpperCase().padStart(2, "0")}`,
+                nearby,
+              });
+            }
+          }
+        }
+      }
+
+      return {
+        skills: Array.from(uniqueSkills).sort(),
+        devotions: Array.from(uniqueDevotions).sort(),
+        items: Array.from(uniqueItems).sort(),
+        itemRecords,
+      };
     }
 
     function isValidEntryFields(rank, flag, sub, isDevotion) {
@@ -809,120 +942,9 @@
       return "consumable";
     }
 
-    function scanNearbyDbrs(buf, startOffset, endOffset, excludeStart, excludeEnd) {
-      const found = [];
-      const seen = new Set();
-      let idx = startOffset;
-
-      while (idx < endOffset) {
-        const recStart = findAsciiNeedle(buf, "records/", idx);
-        if (recStart === -1 || recStart >= endOffset) break;
-        const dbrPos = findAsciiNeedle(buf, ".dbr", recStart);
-        if (dbrPos === -1 || dbrPos + 4 > endOffset) {
-          idx = recStart + 8;
-          continue;
-        }
-        const dbrEnd = dbrPos + 4;
-        if (recStart === excludeStart && dbrEnd === excludeEnd) {
-          idx = dbrEnd;
-          continue;
-        }
-
-        let printable = true;
-        for (let i = recStart; i < dbrEnd; i++) {
-          const b = buf[i];
-          if (b < 32 || b >= 127) {
-            printable = false;
-            break;
-          }
-        }
-        if (printable) {
-          const p = new TextDecoder("ascii").decode(buf.slice(recStart, dbrEnd));
-          const low = p.toLowerCase();
-          if (!seen.has(low)) {
-            seen.add(low);
-            let role = "Related";
-            if (low.includes("/prefix/")) role = "Prefix";
-            else if (low.includes("/suffix/")) role = "Suffix";
-            else if (low.includes("/components/") || low.includes("/relics/")) role = "Component";
-            else if (low.includes("/augments/") || low.includes("/enchantments/")) role = "Augment";
-            else if (low.includes("/itemskill") || low.includes("/skills/")) role = "Item Skill";
-            found.push({
-              role,
-              name: resolveDbrName(p),
-              path: p,
-            });
-          }
-        }
-        idx = dbrEnd;
-      }
-
-      return found;
-    }
-
-    function extractInventoryWithAffixes(dec) {
-      const masksToScan = [0x00, 0xed, 0x94];
-      const markers = [
-        "records/items/",
-        "records/controllers/itemskill",
-      ];
-      const seen = new Set();
-      const items = [];
-
-      for (const mask of masksToScan) {
-        const buf = dec.decryptFlatFromByte4(mask);
-        for (const marker of markers) {
-          let idx = 0;
-          while (idx < buf.length) {
-            const start = findAsciiNeedle(buf, marker, idx);
-            if (start === -1) break;
-            const end = findAsciiNeedle(buf, ".dbr", start);
-            if (end === -1) {
-              idx = start + marker.length;
-              continue;
-            }
-            const dbrEnd = end + 4;
-            let printable = true;
-            for (let i = start; i < dbrEnd; i++) {
-              const b = buf[i];
-              if (b < 32 || b >= 127) {
-                printable = false;
-                break;
-              }
-            }
-            if (printable) {
-              const path = new TextDecoder("ascii").decode(buf.slice(start, dbrEnd));
-              const dedupeKey = `${path.toLowerCase()}@${start}`;
-              if (!seen.has(dedupeKey)) {
-                seen.add(dedupeKey);
-                const lowerPath = path.toLowerCase();
-                const nearby = scanNearbyDbrs(
-                  buf,
-                  dbrEnd,
-                  Math.min(buf.length, dbrEnd + 240),
-                  start,
-                  dbrEnd
-                );
-                items.push({
-                  offset: start + 4,
-                  path,
-                  name: resolveDbrName(path),
-                  category: classifyRecordKind(lowerPath),
-                  maskHex: `0x${mask.toString(16).toUpperCase().padStart(2, "0")}`,
-                  nearby,
-                });
-              }
-            }
-            idx = dbrEnd;
-          }
-        }
-      }
-
-      return items;
-    }
-
     function renderConfirmedStatsTab() {
       const header = currentState.header || {};
+      const sw = currentState.sweepCounts || { skills: 0, devotions: 0, items: 0 };
       const cardsEl = document.getElementById("confirmedStatCards");
       cardsEl.innerHTML = `
         <div class="card">
@@ -930,12 +952,12 @@
           <div class="value">${header.level ?? "—"}</div>
         </div>
         <div class="card">
-          <div class="label">Parsed Skills / Masteries</div>
-          <div class="value">${currentState.skillsCount ?? 0}</div>
+          <div class="label">Parsed Skills / Devotion Pts</div>
+          <div class="value">${currentState.skillsCount ?? 0} skills · ${currentState.devotionPoints ?? 0} dev pts</div>
         </div>
         <div class="card">
-          <div class="label">Devotion Points Allocated</div>
-          <div class="value">${currentState.devotionPoints ?? 0} pts</div>
+          <div class="label">256-Mask Unique DBRs</div>
+          <div class="value">${sw.skills} sk · ${sw.devotions} dev · ${sw.items} itm</div>
         </div>
         <div class="card">
           <div class="label">Header End Offset</div>
@@ -1068,12 +1090,13 @@
     function renderSave(fileName, uint8Array) {
       const dec = new GDCDecryptor(uint8Array);
       const header = parseHeader(dec);
+      const remainingDecrypted = dec.decryptFromPos(dec.pos, 0x00);
       const baseBuffer = dec.decryptFlatFromByte4(0x00);
 
       const { skills, devotions, maskedBuf } = extractSkillsAndDevotions(baseBuffer, 0xed);
+      const sweep = sweepAllMasks(remainingDecrypted);
       const devotionPoints = devotions.reduce((acc, d) => acc + d.rank, 0);
       const statContexts = extractStatContexts(maskedBuf);
-      const inventory = extractInventoryWithAffixes(dec);
 
       currentState = {
         baseBuffer,
@@ -1081,8 +1104,13 @@
         header,
         skillsCount: skills.length,
         devotionPoints,
+        sweepCounts: {
+          skills: sweep.skills.length,
+          devotions: sweep.devotions.length,
+          items: sweep.items.length,
+        },
         statContexts,
-        inventory,
+        inventory: sweep.itemRecords,
       };
 
       document.getElementById("fileStatus").textContent =
@@ -1093,7 +1121,8 @@
         `Level ${header.level} · ${header.hardcore ? "Hardcore" : "Softcore"}`;
       document.getElementById("charClassSex").textContent =
         `${resolveDbrName(header.classTag) || header.classTag} · ${header.sex === 1 ? "Female / Alt" : "Male / Base"}`;
-      document.getElementById("devotionTotal").textContent = `${devotionPoints} pts`;
+      document.getElementById("sweepTotals").textContent =
+        `${sweep.skills.length}S · ${sweep.devotions.length}D · ${sweep.items.length}I`;
 
       const skillsBody = document.getElementById("skillsBody");
       skillsBody.innerHTML = "";
@@ -1148,6 +1177,23 @@
       }
     }
 
+    async function handleTagFile(file) {
+      if (!file) return;
+      const statusEl = document.getElementById("indexStatus");
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        const count = applyTagDictionary(json);
+        statusEl.textContent = `Loaded ${file.name} (${count.toLocaleString()} entries).`;
+        if (currentState.baseBuffer) {
+          renderInventoryTab();
+          renderConfirmedStatsTab();
+        }
+      } catch (err) {
+        statusEl.textContent = `Failed to load tag JSON (${err.message}).`;
+      }
+    }
+
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -1168,8 +1214,10 @@
 
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
+    const tagFileInput = document.getElementById("tagFileInput");
 
     fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    tagFileInput.addEventListener("change", (e) => handleTagFile(e.target.files[0]));
 
     dropzone.addEventListener("dragover", (e) => {
       e.preventDefault();
