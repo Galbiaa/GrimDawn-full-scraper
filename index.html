@@ -29,7 +29,7 @@
     }
 
     .container {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 24px 16px 64px;
     }
@@ -104,7 +104,7 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
       margin-bottom: 20px;
     }
@@ -123,9 +123,15 @@
       margin-bottom: 4px;
     }
     .card .value {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 650;
       color: var(--accent);
+      word-break: break-word;
+    }
+    .card .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
     }
 
     .tabs {
@@ -165,7 +171,7 @@
       color: var(--text);
       padding: 8px 12px;
       border-radius: 8px;
-      min-width: 220px;
+      min-width: 240px;
       font-size: 0.9rem;
     }
 
@@ -196,6 +202,16 @@
       font-size: 0.74rem;
       color: var(--muted);
       word-break: break-all;
+    }
+
+    .note {
+      background: rgba(100, 181, 246, 0.08);
+      border: 1px solid rgba(100, 181, 246, 0.25);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
     }
 
     .error {
@@ -237,35 +253,42 @@
         <div class="card">
           <div class="label">Character</div>
           <div id="charName" class="value">—</div>
+          <div id="charMeta" class="sub">—</div>
         </div>
         <div class="card">
           <div class="label">Class</div>
           <div id="charClass" class="value">—</div>
+          <div id="charClassTag" class="sub">—</div>
         </div>
         <div class="card">
           <div class="label">Level</div>
           <div id="charLevel" class="value">—</div>
+          <div id="charMode" class="sub">—</div>
         </div>
         <div class="card">
-          <div class="label">Skills Found</div>
+          <div class="label">Skills (.dbr)</div>
           <div id="skillCount" class="value">0</div>
         </div>
         <div class="card">
-          <div class="label">Devotions Found</div>
+          <div class="label">Devotions (.dbr)</div>
           <div id="devotionCount" class="value">0</div>
         </div>
         <div class="card">
-          <div class="label">Items / Gear Found</div>
+          <div class="label">Items (.dbr)</div>
           <div id="itemCount" class="value">0</div>
         </div>
+      </div>
+
+      <div class="note">
+        <strong>Current parser scope:</strong> Header fields (name, class, level, hardcore, version) and 256-mask <code>.dbr</code> record paths match <code>gdc_extractor.py</code>. Exact skill point ranks and devotion point totals require walking the binary skill/devotion records after the header.
       </div>
 
       <div class="tabs">
         <div class="tab-buttons">
           <button class="tab-btn active" data-tab="skills">Skills</button>
           <button class="tab-btn" data-tab="devotions">Devotions</button>
-          <button class="tab-btn" data-tab="items">Items &amp; Gear</button>
-          <button class="tab-btn" data-tab="other">Other .dbr Paths</button>
+          <button class="tab-btn" data-tab="items">Items</button>
+          <button class="tab-btn" data-tab="other">Other .dbr</button>
         </div>
         <input id="searchBox" class="search-box" type="search" placeholder="Filter by name, description, or path..." />
       </div>
@@ -275,7 +298,6 @@
   </div>
 
   <script>
-    // State
     let dbrIndex = {};
     let gameData = { classes: {}, skills: {}, devotions: {}, items: {}, affixes: {} };
     let parsedSave = { skills: [], devotions: [], items: [], other: [] };
@@ -299,13 +321,11 @@
       errorBox.style.display = "none";
       errorBox.textContent = "";
     }
-
     function setPill(el, text, kind = "") {
       el.textContent = text;
       el.className = "pill" + (kind ? " " + kind : "");
     }
 
-    // Auto-load JSON databases when served from GitHub Pages or local HTTP server
     async function tryAutoLoad() {
       try {
         const res = await fetch("./dbr_tag_index.json");
@@ -320,113 +340,199 @@
         const res = await fetch("./gd_game_data.json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         gameData = await res.json();
-        setPill(statusGame, `gd_game_data.json: loaded`, "ok");
+        setPill(statusGame, "gd_game_data.json: loaded", "ok");
       } catch {
         setPill(statusGame, "gd_game_data.json: optional (not auto-loaded)", "warn");
       }
     }
 
-    // Grim Dawn rolling XOR decryption (matches standard .gdc format)
-    function decryptGdc(arrayBuffer) {
-      const bytes = new Uint8Array(arrayBuffer);
-      if (bytes.length < 4) throw new Error("File is too small to be a valid .gdc save.");
+    class GDCDecryptor {
+      constructor(rawBytes) {
+        this.buf = rawBytes;
+        this.dv = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+        this.pos = 4;
 
-      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      const rawKey = dv.getUint32(0, true);
-      let key = rawKey ^ 0x55555555;
+        const rawKey = this.dv.getUint32(0, true);
+        this.key = (rawKey ^ 0x55555555) >>> 0;
 
-      // Build 256-entry uint32 key table
-      const table = new Uint32Array(256);
-      for (let i = 0; i < 256; i++) {
-        key = (((key >>> 1) | (key << 31)) >>> 0);
-        key = Math.imul(key, 39916801) >>> 0;
-        table[i] = key;
+        this.table = new Uint32Array(256);
+        let k = this.key;
+        for (let i = 0; i < 256; i++) {
+          k = (((k >>> 1) | (k << 31)) >>> 0);
+          k = Math.imul(k, 39916801) >>> 0;
+          this.table[i] = k;
+        }
       }
 
-      const out = new Uint8Array(bytes.length - 4);
-      let k = rawKey ^ 0x55555555;
-
-      for (let i = 0; i < out.length; i++) {
-        const b = bytes[i + 4];
-        out[i] = b ^ (k & 0xff);
-        k = (k ^ table[b]) >>> 0;
+      updateKey(rawSlice) {
+        for (let i = 0; i < rawSlice.length; i++) {
+          this.key = (this.key ^ this.table[rawSlice[i]]) >>> 0;
+        }
       }
-      return out;
-    }
 
-    // Extract ASCII .dbr paths and header clues from decrypted bytes
-    function extractHeaderAndDbrs(decBytes) {
-      const dv = new DataView(decBytes.buffer, decBytes.byteOffset, decBytes.byteLength);
-      const decoder = new TextDecoder("utf-8", { fatal: false });
-      const text = decoder.decode(decBytes);
-
-      // Character Name (UTF-16LE length-prefixed near start of header)
-      let charName = "Unknown";
-      let classTag = "";
-      let level = "—";
-
-      // Find tagSkillClassNameXXXX directly in decrypted stream
-      const classMatch = text.match(/tagSkillClassName\d{2,4}/i);
-      if (classMatch) classTag = classMatch[0];
-
-      // Attempt standard header read: magic(4), version(4), nameLen(4), utf16le name
-      try {
-        if (decBytes.length >= 16) {
-          const nameLen = dv.getUint32(8, true);
-          if (nameLen > 0 && nameLen < 64 && 12 + nameLen * 2 <= decBytes.length) {
-            const nameSlice = decBytes.slice(12, 12 + nameLen * 2);
-            const candidate = new TextDecoder("utf-16le").decode(nameSlice).replace(/\0/g, "").trim();
-            if (candidate) charName = candidate;
+      readBytes(n, updateKey = true) {
+        if (this.pos + n > this.buf.length) {
+          throw new Error(`Unexpected end of file while reading ${n} bytes at offset ${this.pos}.`);
+        }
+        const rawSlice = this.buf.subarray(this.pos, this.pos + n);
+        const out = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          const b = rawSlice[i];
+          out[i] = (b ^ this.key) & 0xff;
+          if (updateKey) {
+            this.key = (this.key ^ this.table[b]) >>> 0;
           }
         }
-      } catch {}
+        this.pos += n;
+        return out;
+      }
 
-      // Fallback regex search for level isn't reliable across versions;
-      // pull every unique "records/.../*.dbr" string cleanly
-      const dbrRegex = /records\/[a-zA-Z0-9_\/\-]+\.dbr/gi;
-      const dbrSet = new Set();
-      let m;
-      while ((m = dbrRegex.exec(text)) !== null) {
-        dbrSet.add(m[0].toLowerCase());
+      readU32(updateKey = true) {
+        if (this.pos + 4 > this.buf.length) {
+          throw new Error(`Unexpected end of file while reading u32 at offset ${this.pos}.`);
+        }
+        const rawSlice = this.buf.subarray(this.pos, this.pos + 4);
+        const rawDv = new DataView(rawSlice.buffer, rawSlice.byteOffset, 4);
+        const val = rawDv.getUint32(0, true);
+        this.pos += 4;
+        const dec = (val ^ this.key) >>> 0;
+        if (updateKey) {
+          this.updateKey(rawSlice);
+        }
+        return dec;
+      }
+
+      readU8(updateKey = false) {
+        if (this.pos + 1 > this.buf.length) {
+          throw new Error(`Unexpected end of file while reading u8 at offset ${this.pos}.`);
+        }
+        const b = this.buf[this.pos];
+        this.pos += 1;
+        const dec = (b ^ this.key) & 0xff;
+        if (updateKey) {
+          this.key = (this.key ^ this.table[b]) >>> 0;
+        }
+        return dec;
+      }
+
+      readString() {
+        const length = this.readU32(true);
+        const bytes = this.readBytes(length, true);
+        return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      }
+
+      readWstring() {
+        const length = this.readU32(true);
+        const bytes = this.readBytes(length * 2, true);
+        return new TextDecoder("utf-16le", { fatal: false }).decode(bytes);
+      }
+    }
+
+    function parseGdcBuffer(arrayBuffer) {
+      const raw = new Uint8Array(arrayBuffer);
+      if (raw.length < 8) {
+        throw new Error("File is too small to be a valid .gdc save.");
+      }
+
+      const r = new GDCDecryptor(raw);
+      const magicNum = r.readU32(true);
+      const header = {
+        magic: "0x" + magicNum.toString(16).toUpperCase().padStart(8, "0"),
+        version: r.readU32(true),
+        name: r.readWstring(),
+        sex: r.readU8(false),
+        classTag: r.readString(),
+        level: r.readU32(true),
+        hardcore: r.readU8(true) !== 0,
+      };
+
+      // Decrypt remaining bytes once using the exact rolling key state
+      const remainingRaw = raw.subarray(r.pos);
+      const decrypted = new Uint8Array(remainingRaw.length);
+      let key = r.key;
+      const table = r.table;
+      for (let i = 0; i < remainingRaw.length; i++) {
+        const b = remainingRaw[i];
+        decrypted[i] = (b ^ key) & 0xff;
+        key = (key ^ table[b]) >>> 0;
+      }
+
+      const skillsSet = new Set();
+      const devotionsSet = new Set();
+      const itemsSet = new Set();
+      const otherSet = new Set();
+
+      const dbrPattern = /records\/[A-Za-z0-9_./-]+\.dbr/gi;
+      const maskedBuf = new Uint8Array(decrypted.length);
+      const asciiDecoder = new TextDecoder("latin1");
+
+      // Sweep all 256 XOR masks so no block drift hides a record path
+      for (let mask = 0; mask < 256; mask++) {
+        for (let i = 0; i < decrypted.length; i++) {
+          maskedBuf[i] = decrypted[i] ^ mask;
+        }
+        const text = asciiDecoder.decode(maskedBuf);
+        if (!text.includes("records/")) continue;
+
+        dbrPattern.lastIndex = 0;
+        let match;
+        while ((match = dbrPattern.exec(text)) !== null) {
+          const s = match[0];
+          const low = s.toLowerCase();
+          if (low.includes("skills/devotion") || low.includes("devotion")) {
+            devotionsSet.add(s);
+          } else if (low.includes("skills/")) {
+            skillsSet.add(s);
+          } else if (low.includes("items/")) {
+            itemsSet.add(s);
+          } else {
+            otherSet.add(s);
+          }
+        }
       }
 
       const className =
-        (classTag && gameData.classes && (gameData.classes[classTag] || gameData.classes[classTag.toLowerCase()])) ||
-        classTag ||
+        (header.classTag &&
+          gameData.classes &&
+          (gameData.classes[header.classTag] || gameData.classes[header.classTag.toLowerCase()])) ||
+        header.classTag ||
         "Unknown";
 
-      // Categorize extracted .dbr records
-      const skills = [];
-      const devotions = [];
-      const items = [];
-      const other = [];
+      const mapRecords = (set) =>
+        Array.from(set)
+          .sort((a, b) => a.localeCompare(b))
+          .map((rawPath) => {
+            const normKey = rawPath.toLowerCase();
+            const entry = dbrIndex[normKey];
+            const fallbackName = rawPath.split("/").pop().replace(/\.dbr$/i, "");
+            return {
+              path: rawPath,
+              name: (entry && entry.name) || fallbackName,
+              desc: (entry && entry.desc) || "",
+            };
+          });
 
-      for (const path of Array.from(dbrSet).sort()) {
-        const entry = dbrIndex[path] || { name: "", desc: "", tags: {} };
-        const rec = {
-          path,
-          name: entry.name || path.split("/").pop().replace(".dbr", ""),
-          desc: entry.desc || "",
-          hasExactMatch: Boolean(dbrIndex[path]),
-        };
+      return {
+        header,
+        className,
+        skills: mapRecords(skillsSet),
+        devotions: mapRecords(devotionsSet),
+        items: mapRecords(itemsSet),
+        other: mapRecords(otherSet),
+      };
+    }
 
-        if (path.includes("/devotion/") || path.includes("constellation")) {
-          devotions.push(rec);
-        } else if (path.includes("/skills/")) {
-          skills.push(rec);
-        } else if (path.includes("/items/")) {
-          items.push(rec);
-        } else {
-          other.push(rec);
-        }
-      }
-
-      return { charName, className, classTag, level, skills, devotions, items, other };
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function render() {
       const query = searchBox.value.trim().toLowerCase();
-      const items = (parsedSave[activeTab] || []).filter((r) => {
+      const rows = (parsedSave[activeTab] || []).filter((r) => {
         if (!query) return true;
         return (
           r.name.toLowerCase().includes(query) ||
@@ -436,13 +542,13 @@
       });
 
       listContainer.innerHTML = "";
-      if (items.length === 0) {
+      if (rows.length === 0) {
         listContainer.innerHTML = `<div class="item"><div class="item-desc" style="color:var(--muted)">No entries match.</div></div>`;
         return;
       }
 
       const frag = document.createDocumentFragment();
-      for (const r of items) {
+      for (const r of rows) {
         const div = document.createElement("div");
         div.className = "item";
         div.innerHTML = `
@@ -455,14 +561,6 @@
       listContainer.appendChild(frag);
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
     async function handleFiles(fileList) {
       clearError();
       for (const file of fileList) {
@@ -473,9 +571,12 @@
             if (lower.includes("dbr_tag_index") || Object.keys(json).some((k) => k.endsWith(".dbr"))) {
               dbrIndex = json;
               setPill(statusDbr, `dbr_tag_index.json: ${Object.keys(dbrIndex).length.toLocaleString()} records`, "ok");
+              if (parsedSave.skills.length || parsedSave.items.length || parsedSave.devotions.length || parsedSave.other.length) {
+                render();
+              }
             } else if (json.classes || json.skills) {
               gameData = json;
-              setPill(statusGame, `gd_game_data.json: loaded`, "ok");
+              setPill(statusGame, "gd_game_data.json: loaded", "ok");
             }
           } catch (e) {
             showError(`Failed to parse ${file.name}: ${e.message}`);
@@ -483,27 +584,39 @@
         } else if (lower.endsWith(".gdc")) {
           try {
             const buf = await file.arrayBuffer();
-            const dec = decryptGdc(buf);
-            parsedSave = extractHeaderAndDbrs(dec);
+            const result = parseGdcBuffer(buf);
+            parsedSave = {
+              skills: result.skills,
+              devotions: result.devotions,
+              items: result.items,
+              other: result.other,
+            };
 
-            document.getElementById("charName").textContent = parsedSave.charName;
-            document.getElementById("charClass").textContent = parsedSave.className;
-            document.getElementById("charLevel").textContent = parsedSave.level;
-            document.getElementById("skillCount").textContent = parsedSave.skills.length;
-            document.getElementById("devotionCount").textContent = parsedSave.devotions.length;
-            document.getElementById("itemCount").textContent = parsedSave.items.length;
+            document.getElementById("charName").textContent = result.header.name || "Unknown";
+            document.getElementById("charMeta").textContent = `v${result.header.version} • ${result.header.magic}`;
+            document.getElementById("charClass").textContent = result.className;
+            document.getElementById("charClassTag").textContent = result.header.classTag || "—";
+            document.getElementById("charLevel").textContent = String(result.header.level);
+            document.getElementById("charMode").textContent = result.header.hardcore ? "Hardcore" : "Softcore";
 
-            setPill(statusSave, `Save file: ${file.name} (${parsedSave.skills.length} skills, ${parsedSave.items.length} items)`, "ok");
+            document.getElementById("skillCount").textContent = String(result.skills.length);
+            document.getElementById("devotionCount").textContent = String(result.devotions.length);
+            document.getElementById("itemCount").textContent = String(result.items.length);
+
+            setPill(
+              statusSave,
+              `Save: ${file.name} (${result.skills.length} skills, ${result.devotions.length} devotions, ${result.items.length} items)`,
+              "ok"
+            );
             resultsEl.classList.remove("hidden");
             render();
           } catch (e) {
-            showError(`Failed to read ${file.name}: ${e.message}`);
+            showError(`Failed to parse ${file.name}: ${e.message}`);
           }
         }
       }
     }
 
-    // Drag & Drop events
     dropZone.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
 
@@ -518,7 +631,6 @@
       if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
     });
 
-    // Tabs & Search
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
