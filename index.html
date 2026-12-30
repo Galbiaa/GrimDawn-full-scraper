@@ -47,9 +47,9 @@
     }
 
     main {
-      max-width: 1160px;
+      max-width: 1200px;
       margin: 24px auto;
-      padding: 0 20px 56px;
+      padding: 0 20px 64px;
     }
 
     .dropzone {
@@ -86,6 +86,12 @@
       background: rgba(212, 155, 53, 0.25);
     }
 
+    .btn.small {
+      margin-top: 0;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+    }
+
     .status-bar {
       margin-top: 10px;
       font-size: 0.88rem;
@@ -115,7 +121,7 @@
 
     .card .value {
       margin-top: 4px;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
     }
 
@@ -165,7 +171,7 @@
     }
 
     section h2 {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-size: 1.05rem;
       color: var(--accent-2);
     }
@@ -195,25 +201,26 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     th, td {
       text-align: left;
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
+      vertical-align: top;
     }
 
     th {
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
     }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
@@ -221,7 +228,7 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       background: rgba(76, 195, 138, 0.15);
       color: var(--ok);
@@ -230,6 +237,28 @@
     .pill.warn {
       background: rgba(229, 169, 60, 0.15);
       color: var(--warn);
+    }
+
+    .pill.info {
+      background: rgba(90, 169, 230, 0.16);
+      color: var(--accent-2);
+    }
+
+    .affix-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.82rem;
+    }
+
+    .affix-tag {
+      color: var(--text);
+    }
+
+    .affix-tag span.kind {
+      color: var(--accent);
+      font-weight: 600;
+      margin-right: 4px;
     }
 
     .note {
@@ -279,7 +308,7 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="tab-overview" role="tab">Skills &amp; Devotions</button>
         <button class="tab-btn" data-tab="tab-attributes" role="tab">Attributes &amp; Stats</button>
-        <button class="tab-btn" data-tab="tab-inventory" role="tab">Inventory &amp; Items</button>
+        <button class="tab-btn" data-tab="tab-inventory" role="tab">Inventory &amp; Affixes</button>
       </div>
 
       <!-- TAB 1: SKILLS & DEVOTIONS -->
@@ -323,30 +352,37 @@
       <!-- TAB 2: ATTRIBUTES & STATS -->
       <div id="tab-attributes" class="tab-panel">
         <section>
-          <h2>Core Attributes &amp; Progression Signals</h2>
+          <h2>Confirmed Header &amp; Allocation Stats</h2>
           <p class="note">
-            Extracted locally from the decrypted save stream. Because rolling-key transitions affect multi-byte fields across sections, candidate floats/counters are paired with their byte offsets so you can verify exact values against your character sheet.
+            Unlike raw-byte float guesses, these values are directly confirmed from the header and parsed skill/devotion records. Unlabeled multi-byte fields in `.gdc` sections vary by section and rolling-key step, so use the <strong>Offset Inspector</strong> below to check exact `u32` / `float32` / `u8` values at any known offset.
           </p>
-          <div class="grid" id="attrSummaryCards"></div>
+          <div class="grid" id="confirmedStatCards"></div>
         </section>
 
         <section>
-          <h2>Detected Float &amp; Counter Candidates</h2>
+          <h2>Local Offset &amp; Field Inspector</h2>
+          <p class="note">
+            Enter a hex offset (e.g. <code>0x002AA8</code> or <code>10920</code>) to read <code>u8</code>, <code>u32</code>, and <code>float32</code> both raw-decrypted (mask <code>0x00</code>) and with mask <code>0xED</code> right in your browser.
+          </p>
           <div class="toolbar">
-            <input id="attrFilter" type="text" placeholder="Filter by offset, kind, or value..." />
-            <select id="attrKindFilter">
-              <option value="all">All Candidate Types</option>
-              <option value="float32">Float32 Values</option>
-              <option value="u32">Small U32 Counters</option>
-            </select>
+            <input id="probeOffsetInput" type="text" placeholder="Hex or decimal offset (e.g. 0x002AA8)..." />
+            <button id="probeRunBtn" class="btn small" type="button">Inspect Offset</button>
+          </div>
+          <div id="probeResult" class="mono note">No offset inspected yet.</div>
+        </section>
+
+        <section>
+          <h2>Detected Stat / Attribute Keyword Contexts</h2>
+          <div class="toolbar">
+            <input id="attrFilter" type="text" placeholder="Filter stat keywords or .dbr paths..." />
           </div>
           <table>
             <thead>
               <tr>
-                <th>Type</th>
-                <th>Decoded Value</th>
-                <th>Hex (LE)</th>
+                <th>Stat / Context</th>
+                <th>Nearby Numbers (u32 / f32)</th>
                 <th>Offset</th>
+                <th>Path / Snippet</th>
               </tr>
             </thead>
             <tbody id="attributesBody"></tbody>
@@ -354,20 +390,21 @@
         </section>
       </div>
 
-      <!-- TAB 3: INVENTORY & ITEMS -->
+      <!-- TAB 3: INVENTORY & AFFIXES -->
       <div id="tab-inventory" class="tab-panel">
         <section>
-          <h2>Inventory &amp; Item Records</h2>
+          <h2>Inventory Items, Prefixes, Suffixes &amp; Components</h2>
           <p class="note">
-            Scans decrypted stream masks for <code>records/items/</code> and <code>records/controllers/itemskill</code> paths, resolving names through <code>dbr_tag_index.json</code> when available.
+            Groups item records in <code>records/items/</code> with nearby <strong>Prefix</strong>, <strong>Suffix</strong>, <strong>Component / Relic</strong>, <strong>Augment</strong>, and <strong>Item Skill</strong> paths found in the local window after each item record.
           </p>
           <div class="toolbar">
-            <input id="invFilter" type="text" placeholder="Filter items by name, category, or .dbr path..." />
+            <input id="invFilter" type="text" placeholder="Filter by item, prefix, suffix, component, or path..." />
             <select id="invCategoryFilter">
               <option value="all">All Categories</option>
-              <option value="equipment">Equipment / Weapons / Armor</option>
-              <option value="components">Components / Augments / Relics</option>
-              <option value="consumables">Potions / Consumables / Other</option>
+              <option value="equipment">Equipment / Gear</option>
+              <option value="affix">Prefixes &amp; Suffixes</option>
+              <option value="component">Components, Relics &amp; Augments</option>
+              <option value="consumable">Potions, Blueprints &amp; Other</option>
             </select>
             <select id="invMaskFilter">
               <option value="all">All Masks</option>
@@ -380,10 +417,9 @@
             <thead>
               <tr>
                 <th>Item / Record</th>
-                <th>Category</th>
-                <th>Mask</th>
-                <th>Offset</th>
-                <th>DBR Path</th>
+                <th>Type</th>
+                <th>Prefix / Suffix / Component / Augment</th>
+                <th>Mask &amp; Offset</th>
               </tr>
             </thead>
             <tbody id="inventoryBody"></tbody>
@@ -396,8 +432,12 @@
   <script>
     let dbrIndex = {};
     let currentState = {
-      candidates: [],
-      summary: {},
+      baseBuffer: null,
+      maskedBuffer: null,
+      header: null,
+      skillsCount: 0,
+      devotionPoints: 0,
+      statContexts: [],
       inventory: [],
     };
 
@@ -573,10 +613,10 @@
       return flagOk && subOk && rank <= 100;
     }
 
-    function resolveEntryWithLocalMask(baseBuf, dbrEnd, isDevotion, primaryMask = 0xed) {
-      const rank0 = dbrEnd < baseBuf.length ? baseBuf[dbrEnd] : 0;
-      const flag0 = dbrEnd + 4 < baseBuf.length ? baseBuf[dbrEnd + 4] : 0;
-      const sub0 = dbrEnd + 6 < baseBuf.length ? baseBuf[dbrEnd + 6] : 0;
+    function resolveEntryWithLocalMask(maskedBuf, dbrEnd, isDevotion, primaryMask = 0xed) {
+      const rank0 = dbrEnd < maskedBuf.length ? maskedBuf[dbrEnd] : 0;
+      const flag0 = dbrEnd + 4 < maskedBuf.length ? maskedBuf[dbrEnd + 4] : 0;
+      const sub0 = dbrEnd + 6 < maskedBuf.length ? maskedBuf[dbrEnd + 6] : 0;
 
       if (isValidEntryFields(rank0, flag0, sub0, isDevotion)) {
         return {
@@ -598,9 +638,9 @@
 
       for (const m of orderedMasks) {
         const diff = (primaryMask ^ m) & 0xff;
-        const r = dbrEnd < baseBuf.length ? ((rank0 ^ diff) & 0xff) : 0;
-        const f = dbrEnd + 4 < baseBuf.length ? ((flag0 ^ diff) & 0xff) : 0;
-        const s = dbrEnd + 6 < baseBuf.length ? ((sub0 ^ diff) & 0xff) : 0;
+        const r = dbrEnd < maskedBuf.length ? ((rank0 ^ diff) & 0xff) : 0;
+        const f = dbrEnd + 4 < maskedBuf.length ? ((flag0 ^ diff) & 0xff) : 0;
+        const s = dbrEnd + 6 < maskedBuf.length ? ((sub0 ^ diff) & 0xff) : 0;
 
         if (isValidEntryFields(r, f, s, isDevotion)) {
           return {
@@ -679,59 +719,83 @@
         idx = dbrEnd;
       }
 
-      return { skills, devotions };
+      return { skills, devotions, maskedBuf };
     }
 
-    function extractAttributesAndStats(baseBuf, header) {
-      const view = new DataView(baseBuf.buffer, baseBuf.byteOffset, baseBuf.byteLength);
-      const candidates = [];
-      const limit = Math.min(baseBuf.length - 4, 2048);
+    function extractStatContexts(maskedBuf) {
+      const keywords = [
+        "attribute",
+        "physique",
+        "cunning",
+        "spirit",
+        "health",
+        "energy",
+        "experience",
+        "devotion",
+        "mastery",
+      ];
+      const view = new DataView(maskedBuf.buffer, maskedBuf.byteOffset, maskedBuf.byteLength);
+      const contexts = [];
 
-      for (let off = 0; off < limit; off += 4) {
-        const u32 = view.getUint32(off, true);
-        const f32 = view.getFloat32(off, true);
+      for (const kw of keywords) {
+        let idx = 0;
+        let foundForKw = 0;
+        while (idx < maskedBuf.length && foundForKw < 6) {
+          const pos = findAsciiNeedle(maskedBuf, kw, idx);
+          if (pos === -1) break;
+          foundForKw++;
 
-        if (Number.isFinite(f32) && Math.abs(f32) > 0.01 && Math.abs(f32) < 500000) {
-          const rounded = Math.round(f32 * 100) / 100;
-          if (Math.abs(f32 - Math.round(f32)) < 0.001 || (Math.abs(f32) >= 1 && Math.abs(f32) <= 10000)) {
-            candidates.push({
-              kind: "float32",
-              value: rounded,
-              rawDisplay: rounded.toLocaleString(undefined, { maximumFractionDigits: 2 }),
-              hex: `0x${u32.toString(16).toUpperCase().padStart(8, "0")}`,
-              offset: off + 4,
-            });
+          const winStart = Math.max(0, pos - 24);
+          const winEnd = Math.min(maskedBuf.length, pos + kw.length + 48);
+          let snippet = "";
+          for (let i = winStart; i < winEnd; i++) {
+            const c = maskedBuf[i];
+            snippet += (c >= 32 && c < 127) ? String.fromCharCode(c) : ".";
           }
-        } else if (u32 > 0 && u32 <= 5000000) {
-          candidates.push({
-            kind: "u32",
-            value: u32,
-            rawDisplay: u32.toLocaleString(),
-            hex: `0x${u32.toString(16).toUpperCase().padStart(8, "0")}`,
-            offset: off + 4,
+
+          const nums = [];
+          const scanStart = Math.min(maskedBuf.length - 4, pos + kw.length);
+          const scanEnd = Math.min(maskedBuf.length - 4, scanStart + 32);
+          for (let o = scanStart; o <= scanEnd; o += 4) {
+            const u32 = view.getUint32(o, true);
+            const f32 = view.getFloat32(o, true);
+            if (u32 > 0 && u32 < 2000000) {
+              nums.push(`u32:${u32}`);
+            }
+            if (Number.isFinite(f32) && Math.abs(f32) >= 0.1 && Math.abs(f32) <= 100000) {
+              nums.push(`f32:${(Math.round(f32 * 100) / 100)}`);
+            }
+          }
+
+          contexts.push({
+            keyword: kw,
+            offset: pos + 4,
+            numbers: nums.slice(0, 4).join(" · ") || "—",
+            snippet,
           });
+
+          idx = pos + kw.length;
         }
       }
 
-      const topFloats = candidates.filter((c) => c.kind === "float32").slice(0, 3);
-      const summary = {
-        level: header.level,
-        headerBytes: header.headerEndPos,
-        candidateCount: candidates.length,
-        firstFloat: topFloats[0] ? `${topFloats[0].rawDisplay} (@0x${topFloats[0].offset.toString(16).toUpperCase()})` : "—",
-      };
-
-      return { candidates: candidates.slice(0, 120), summary };
+      return contexts;
     }
 
-    function classifyItemCategory(lowerPath) {
+    function classifyRecordKind(lowerPath) {
+      if (
+        lowerPath.includes("/prefix/") ||
+        lowerPath.includes("/suffix/") ||
+        lowerPath.includes("/affix")
+      ) {
+        return "affix";
+      }
       if (
         lowerPath.includes("/components/") ||
         lowerPath.includes("/relics/") ||
         lowerPath.includes("/augments/") ||
         lowerPath.includes("/enchantments/")
       ) {
-        return "components";
+        return "component";
       }
       if (
         lowerPath.includes("/weapons/") ||
@@ -742,12 +806,66 @@
       ) {
         return "equipment";
       }
-      return "consumables";
+      return "consumable";
     }
 
-    function extractInventoryItems(dec) {
+    function scanNearbyDbrs(buf, startOffset, endOffset, excludeStart, excludeEnd) {
+      const found = [];
+      const seen = new Set();
+      let idx = startOffset;
+
+      while (idx < endOffset) {
+        const recStart = findAsciiNeedle(buf, "records/", idx);
+        if (recStart === -1 || recStart >= endOffset) break;
+        const dbrPos = findAsciiNeedle(buf, ".dbr", recStart);
+        if (dbrPos === -1 || dbrPos + 4 > endOffset) {
+          idx = recStart + 8;
+          continue;
+        }
+        const dbrEnd = dbrPos + 4;
+        if (recStart === excludeStart && dbrEnd === excludeEnd) {
+          idx = dbrEnd;
+          continue;
+        }
+
+        let printable = true;
+        for (let i = recStart; i < dbrEnd; i++) {
+          const b = buf[i];
+          if (b < 32 || b >= 127) {
+            printable = false;
+            break;
+          }
+        }
+        if (printable) {
+          const p = new TextDecoder("ascii").decode(buf.slice(recStart, dbrEnd));
+          const low = p.toLowerCase();
+          if (!seen.has(low)) {
+            seen.add(low);
+            let role = "Related";
+            if (low.includes("/prefix/")) role = "Prefix";
+            else if (low.includes("/suffix/")) role = "Suffix";
+            else if (low.includes("/components/") || low.includes("/relics/")) role = "Component";
+            else if (low.includes("/augments/") || low.includes("/enchantments/")) role = "Augment";
+            else if (low.includes("/itemskill") || low.includes("/skills/")) role = "Item Skill";
+            found.push({
+              role,
+              name: resolveDbrName(p),
+              path: p,
+            });
+          }
+        }
+        idx = dbrEnd;
+      }
+
+      return found;
+    }
+
+    function extractInventoryWithAffixes(dec) {
       const masksToScan = [0x00, 0xed, 0x94];
-      const markers = ["records/items/", "records/controllers/itemskill"];
+      const markers = [
+        "records/items/",
+        "records/controllers/itemskill",
+      ];
       const seen = new Set();
       const items = [];
 
@@ -764,26 +882,34 @@
               continue;
             }
             const dbrEnd = end + 4;
-            const pathBytes = buf.slice(start, dbrEnd);
             let printable = true;
-            for (let i = 0; i < pathBytes.length; i++) {
-              const b = pathBytes[i];
+            for (let i = start; i < dbrEnd; i++) {
+              const b = buf[i];
               if (b < 32 || b >= 127) {
                 printable = false;
                 break;
               }
             }
             if (printable) {
-              const path = new TextDecoder("ascii").decode(pathBytes);
+              const path = new TextDecoder("ascii").decode(buf.slice(start, dbrEnd));
               const dedupeKey = `${path.toLowerCase()}@${start}`;
               if (!seen.has(dedupeKey)) {
                 seen.add(dedupeKey);
+                const lowerPath = path.toLowerCase();
+                const nearby = scanNearbyDbrs(
+                  buf,
+                  dbrEnd,
+                  Math.min(buf.length, dbrEnd + 240),
+                  start,
+                  dbrEnd
+                );
                 items.push({
                   offset: start + 4,
                   path,
                   name: resolveDbrName(path),
-                  category: classifyItemCategory(path.toLowerCase()),
+                  category: classifyRecordKind(lowerPath),
                   maskHex: `0x${mask.toString(16).toUpperCase().padStart(2, "0")}`,
+                  nearby,
                 });
               }
             }
@@ -795,61 +921,97 @@
       return items;
     }
 
-    function renderAttributesTab() {
-      const candidates = Array.isArray(currentState.candidates) ? currentState.candidates : [];
-      const summary = currentState.summary || {};
-      const filterText = document.getElementById("attrFilter").value.trim().toLowerCase();
-      const kindFilter = document.getElementById("attrKindFilter").value;
-
-      const cardsEl = document.getElementById("attrSummaryCards");
+    function renderConfirmedStatsTab() {
+      const header = currentState.header || {};
+      const cardsEl = document.getElementById("confirmedStatCards");
       cardsEl.innerHTML = `
         <div class="card">
           <div class="label">Character Level</div>
-          <div class="value">${summary.level ?? "—"}</div>
+          <div class="value">${header.level ?? "—"}</div>
+        </div>
+        <div class="card">
+          <div class="label">Parsed Skills / Masteries</div>
+          <div class="value">${currentState.skillsCount ?? 0}</div>
+        </div>
+        <div class="card">
+          <div class="label">Devotion Points Allocated</div>
+          <div class="value">${currentState.devotionPoints ?? 0} pts</div>
         </div>
         <div class="card">
           <div class="label">Header End Offset</div>
-          <div class="value mono">${summary.headerBytes != null ? `0x${summary.headerBytes.toString(16).toUpperCase()}` : "—"}</div>
-        </div>
-        <div class="card">
-          <div class="label">First Float Candidate</div>
-          <div class="value">${escapeHtml(summary.firstFloat ?? "—")}</div>
-        </div>
-        <div class="card">
-          <div class="label">Scanned Candidates</div>
-          <div class="value">${(summary.candidateCount ?? 0).toLocaleString()}</div>
+          <div class="value mono">${header.headerEndPos != null ? `0x${header.headerEndPos.toString(16).toUpperCase()}` : "—"}</div>
         </div>
       `;
+    }
 
-      const filtered = candidates.filter((c) => {
-        if (kindFilter !== "all" && c.kind !== kindFilter) return false;
+    function renderStatContextsTab() {
+      const contexts = Array.isArray(currentState.statContexts) ? currentState.statContexts : [];
+      const filterText = document.getElementById("attrFilter").value.trim().toLowerCase();
+      const tbody = document.getElementById("attributesBody");
+      tbody.innerHTML = "";
+
+      const filtered = contexts.filter((c) => {
         if (!filterText) return true;
         const offHex = `0x${c.offset.toString(16).toLowerCase()}`;
         return (
-          c.kind.toLowerCase().includes(filterText) ||
-          c.rawDisplay.toLowerCase().includes(filterText) ||
-          c.hex.toLowerCase().includes(filterText) ||
+          c.keyword.toLowerCase().includes(filterText) ||
+          c.numbers.toLowerCase().includes(filterText) ||
+          c.snippet.toLowerCase().includes(filterText) ||
           offHex.includes(filterText)
         );
       });
 
-      const tbody = document.getElementById("attributesBody");
-      tbody.innerHTML = "";
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="mono">No matching attribute/stat candidates.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="mono">No matching stat/attribute contexts found.</td></tr>`;
         return;
       }
 
       for (const c of filtered) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><span class="pill ${c.kind === "float32" ? "" : "warn"}">${escapeHtml(c.kind)}</span></td>
-          <td><strong>${escapeHtml(c.rawDisplay)}</strong></td>
-          <td class="mono">${escapeHtml(c.hex)}</td>
+          <td><span class="pill info">${escapeHtml(c.keyword)}</span></td>
+          <td class="mono">${escapeHtml(c.numbers)}</td>
           <td class="mono">0x${c.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
+          <td class="mono">${escapeHtml(c.snippet)}</td>
         `;
         tbody.appendChild(tr);
       }
+    }
+
+    function runOffsetProbe() {
+      const resEl = document.getElementById("probeResult");
+      if (!currentState.baseBuffer) {
+        resEl.textContent = "Load a player.gdc file first.";
+        return;
+      }
+      const rawInput = document.getElementById("probeOffsetInput").value.trim();
+      const parsedOff = Number(rawInput);
+      if (!rawInput || Number.isNaN(parsedOff) || parsedOff < 4) {
+        resEl.textContent = "Enter a valid offset >= 4 (e.g. 0x002AA8 or 10920).";
+        return;
+      }
+
+      const idx = Math.floor(parsedOff) - 4;
+      const buf = currentState.baseBuffer;
+      if (idx < 0 || idx + 4 > buf.length) {
+        resEl.textContent = `Offset 0x${Math.floor(parsedOff).toString(16).toUpperCase()} is outside decrypted file bounds.`;
+        return;
+      }
+
+      const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      const u8Raw = buf[idx];
+      const u32Raw = view.getUint32(idx, true);
+      const f32Raw = view.getFloat32(idx, true);
+
+      const u8MaskEd = (u8Raw ^ 0xed) & 0xff;
+      const u32MaskEd = (u32Raw ^ 0xedededed) >>> 0;
+
+      const f32Str = Number.isFinite(f32Raw) ? f32Raw.toFixed(4) : "NaN/Inf";
+      resEl.textContent =
+        `@0x${Math.floor(parsedOff).toString(16).toUpperCase().padStart(6, "0")} | ` +
+        `Raw u8=${u8Raw} (mask 0xED: ${u8MaskEd}) | ` +
+        `Raw u32=${u32Raw} (0x${u32Raw.toString(16).toUpperCase().padStart(8, "0")}, ^0xEDEDEDED: ${u32MaskEd}) | ` +
+        `Raw f32=${f32Str}`;
     }
 
     function renderInventoryTab() {
@@ -862,28 +1024,42 @@
         if (catFilter !== "all" && item.category !== catFilter) return false;
         if (maskFilter !== "all" && item.maskHex.toLowerCase() !== maskFilter.toLowerCase()) return false;
         if (!filterText) return true;
+        const nearbyText = item.nearby.map((n) => `${n.role} ${n.name} ${n.path}`).join(" ").toLowerCase();
         return (
           item.name.toLowerCase().includes(filterText) ||
           item.path.toLowerCase().includes(filterText) ||
-          item.category.toLowerCase().includes(filterText)
+          item.category.toLowerCase().includes(filterText) ||
+          nearbyText.includes(filterText)
         );
       });
 
       const tbody = document.getElementById("inventoryBody");
       tbody.innerHTML = "";
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="mono">No matching item or inventory records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="mono">No matching item or affix records found.</td></tr>`;
         return;
       }
 
       for (const item of filtered) {
+        let affixesHtml = `<span class="mono">None detected in nearby window</span>`;
+        if (item.nearby.length > 0) {
+          affixesHtml = `<div class="affix-list">${item.nearby
+            .map(
+              (n) =>
+                `<div class="affix-tag"><span class="kind">[${escapeHtml(n.role)}]</span><strong>${escapeHtml(n.name)}</strong> <span class="mono">(${escapeHtml(n.path)})</span></div>`
+            )
+            .join("")}</div>`;
+        }
+
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td>
+            <div><strong>${escapeHtml(item.name)}</strong></div>
+            <div class="mono">${escapeHtml(item.path)}</div>
+          </td>
           <td><span class="pill">${escapeHtml(item.category)}</span></td>
-          <td class="mono">${escapeHtml(item.maskHex)}</td>
-          <td class="mono">0x${item.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
-          <td class="mono">${escapeHtml(item.path)}</td>
+          <td>${affixesHtml}</td>
+          <td class="mono">${escapeHtml(item.maskHex)} @ 0x${item.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
         `;
         tbody.appendChild(tr);
       }
@@ -894,16 +1070,19 @@
       const header = parseHeader(dec);
       const baseBuffer = dec.decryptFlatFromByte4(0x00);
 
-      const { skills, devotions } = extractSkillsAndDevotions(baseBuffer, 0xed);
+      const { skills, devotions, maskedBuf } = extractSkillsAndDevotions(baseBuffer, 0xed);
       const devotionPoints = devotions.reduce((acc, d) => acc + d.rank, 0);
-
-      const { candidates, summary } = extractAttributesAndStats(baseBuffer, header);
-      const inventory = extractInventoryItems(dec);
+      const statContexts = extractStatContexts(maskedBuf);
+      const inventory = extractInventoryWithAffixes(dec);
 
       currentState = {
-        candidates: Array.isArray(candidates) ? candidates : [],
-        summary: summary || {},
-        inventory: Array.isArray(inventory) ? inventory : [],
+        baseBuffer,
+        maskedBuffer: maskedBuf,
+        header,
+        skillsCount: skills.length,
+        devotionPoints,
+        statContexts,
+        inventory,
       };
 
       document.getElementById("fileStatus").textContent =
@@ -944,7 +1123,8 @@
         devotionsBody.appendChild(tr);
       }
 
-      renderAttributesTab();
+      renderConfirmedStatsTab();
+      renderStatContextsTab();
       renderInventoryTab();
 
       document.getElementById("viewerContent").classList.remove("hidden");
@@ -977,8 +1157,11 @@
       });
     });
 
-    document.getElementById("attrFilter").addEventListener("input", renderAttributesTab);
-    document.getElementById("attrKindFilter").addEventListener("change", renderAttributesTab);
+    document.getElementById("probeRunBtn").addEventListener("click", runOffsetProbe);
+    document.getElementById("probeOffsetInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runOffsetProbe();
+    });
+    document.getElementById("attrFilter").addEventListener("input", renderStatContextsTab);
     document.getElementById("invFilter").addEventListener("input", renderInventoryTab);
     document.getElementById("invCategoryFilter").addEventListener("change", renderInventoryTab);
     document.getElementById("invMaskFilter").addEventListener("change", renderInventoryTab);
