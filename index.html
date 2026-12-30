@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grim Dawn Save Viewer (.gdc)</title>
+  <title>Grim Dawn Local Save Viewer (.GDC)</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --panel: #171a21;
-      --panel-2: #1e232d;
-      --border: #2a3140;
+      --bg: #111317;
+      --panel: #191d24;
+      --panel-2: #202630;
       --text: #e6e9ef;
-      --muted: #9aa4b2;
-      --accent: #e09f3e;
-      --accent-2: #64b5f6;
-      --ok: #5ec269;
-      --warn: #f0ad4e;
-      --err: #e06c75;
+      --muted: #9aa3b2;
+      --accent: #d49b35;
+      --accent-2: #5aa9e6;
+      --border: #2c3442;
+      --ok: #4cc38a;
+      --warn: #e5a93c;
     }
 
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -28,332 +28,254 @@
       line-height: 1.5;
     }
 
-    .container {
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 24px 16px 64px;
-    }
-
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.6rem;
-      letter-spacing: 0.2px;
-    }
-
-    .privacy-badge {
-      font-size: 0.8rem;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(94, 194, 105, 0.12);
-      border: 1px solid rgba(94, 194, 105, 0.35);
-      color: var(--ok);
-    }
-
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-      font-size: 0.85rem;
-    }
-
-    .pill {
-      padding: 5px 10px;
-      border-radius: 8px;
+      border-bottom: 1px solid var(--border);
       background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      padding: 18px 24px;
     }
-    .pill.ok { color: var(--ok); border-color: rgba(94, 194, 105, 0.4); }
-    .pill.warn { color: var(--warn); border-color: rgba(240, 173, 78, 0.4); }
 
-    .drop-zone {
-      background: var(--panel);
-      border: 2px dashed var(--border);
-      border-radius: 14px;
-      padding: 36px 20px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      margin-bottom: 20px;
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+      color: var(--accent);
     }
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: var(--accent);
-      background: var(--panel-2);
-    }
-    .drop-zone h2 {
-      margin: 0 0 6px;
-      font-size: 1.15rem;
-    }
-    .drop-zone p {
+
+    header p {
       margin: 0;
       color: var(--muted);
       font-size: 0.9rem;
     }
 
-    input[type="file"] { display: none; }
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
 
-    .summary-grid {
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      padding: 28px;
+      text-align: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--panel-2);
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 9px 16px;
+      border-radius: 7px;
+      border: 1px solid var(--accent);
+      background: rgba(212, 155, 53, 0.14);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: rgba(212, 155, 53, 0.25);
+    }
+
+    .status-bar {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 9px;
       padding: 14px 16px;
     }
+
     .card .label {
       font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
-      margin-bottom: 4px;
     }
+
     .card .value {
+      margin-top: 4px;
       font-size: 1.2rem;
-      font-weight: 650;
-      color: var(--accent);
-      word-break: break-word;
-    }
-    .card .sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
+      font-weight: 700;
     }
 
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .tab-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .tab-btn {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 14px;
-      cursor: pointer;
-      font-size: 0.9rem;
-    }
-    .tab-btn.active {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-
-    .search-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      min-width: 240px;
-      font-size: 0.9rem;
-    }
-
-    .list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 10px;
-    }
-
-    .item {
+    section {
+      margin-top: 24px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 18px;
     }
-    .item-title {
-      font-weight: 650;
+
+    section h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
       color: var(--accent-2);
-      margin-bottom: 4px;
     }
-    .item-desc {
-      font-size: 0.86rem;
-      color: var(--text);
-      margin-bottom: 6px;
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
     }
-    .item-path {
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.74rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      word-break: break-all;
     }
 
-    .note {
-      background: rgba(100, 181, 246, 0.08);
-      border: 1px solid rgba(100, 181, 246, 0.25);
-      color: var(--muted);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.84rem;
-      margin-bottom: 14px;
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(76, 195, 138, 0.15);
+      color: var(--ok);
     }
 
-    .error {
-      background: rgba(224, 108, 117, 0.12);
-      border: 1px solid rgba(224, 108, 117, 0.45);
-      color: var(--err);
-      padding: 12px 14px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-      display: none;
-    }
-
-    .hidden { display: none !important; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Grim Dawn Save Viewer</h1>
-      <span class="privacy-badge">100% Local &bull; Files never leave your browser</span>
-    </header>
+  <header>
+    <h1>Grim Dawn Local Save Viewer</h1>
+    <p>100% client-side .GDC parser — save files stay strictly in your browser memory and are never uploaded.</p>
+  </header>
 
-    <div class="status-bar">
-      <span id="statusDbr" class="pill warn">dbr_tag_index.json: loading...</span>
-      <span id="statusGame" class="pill warn">gd_game_data.json: loading...</span>
-      <span id="statusSave" class="pill">Save file: waiting</span>
+  <main>
+    <div id="dropzone" class="dropzone">
+      <div><strong>Drop a <code>player.gdc</code> file here</strong> or choose one from your local save folder</div>
+      <label class="btn" for="fileInput">Select player.gdc</label>
+      <input id="fileInput" type="file" accept=".gdc" />
+      <div id="indexStatus" class="status-bar">Checking local <code>dbr_tag_index.json</code>...</div>
+      <div id="fileStatus" class="status-bar">No save loaded yet.</div>
     </div>
 
-    <div id="errorBox" class="error"></div>
-
-    <div id="dropZone" class="drop-zone">
-      <h2>Drop your <code>.gdc</code> save file here</h2>
-      <p>Click to browse, or drop <code>.gdc</code> (and optionally <code>dbr_tag_index.json</code> / <code>gd_game_data.json</code> if opening locally).</p>
-      <input id="fileInput" type="file" multiple accept=".gdc,.json" />
-    </div>
-
-    <div id="results" class="hidden">
-      <div class="summary-grid">
+    <div id="viewerContent" class="hidden">
+      <div class="grid">
         <div class="card">
           <div class="label">Character</div>
           <div id="charName" class="value">—</div>
-          <div id="charMeta" class="sub">—</div>
         </div>
         <div class="card">
-          <div class="label">Class</div>
-          <div id="charClass" class="value">—</div>
-          <div id="charClassTag" class="sub">—</div>
+          <div class="label">Level &amp; Mode</div>
+          <div id="charLevelMode" class="value">—</div>
         </div>
         <div class="card">
-          <div class="label">Level</div>
-          <div id="charLevel" class="value">—</div>
-          <div id="charMode" class="sub">—</div>
+          <div class="label">Class / Sex</div>
+          <div id="charClassSex" class="value">—</div>
         </div>
         <div class="card">
-          <div class="label">Skills (.dbr)</div>
-          <div id="skillCount" class="value">0</div>
-        </div>
-        <div class="card">
-          <div class="label">Devotions (.dbr)</div>
-          <div id="devotionCount" class="value">0</div>
-        </div>
-        <div class="card">
-          <div class="label">Items (.dbr)</div>
-          <div id="itemCount" class="value">0</div>
+          <div class="label">Devotion Points Allocated</div>
+          <div id="devotionTotal" class="value">—</div>
         </div>
       </div>
 
-      <div class="note">
-        <strong>Current parser scope:</strong> Header fields (name, class, level, hardcore, version) and 256-mask <code>.dbr</code> record paths match <code>gdc_extractor.py</code>. Exact skill point ranks and devotion point totals require walking the binary skill/devotion records after the header.
-      </div>
+      <section>
+        <h2>Skills &amp; Masteries</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Skill / Record</th>
+              <th>Rank</th>
+              <th>Offset</th>
+              <th>DBR Path</th>
+            </tr>
+          </thead>
+          <tbody id="skillsBody"></tbody>
+        </table>
+      </section>
 
-      <div class="tabs">
-        <div class="tab-buttons">
-          <button class="tab-btn active" data-tab="skills">Skills</button>
-          <button class="tab-btn" data-tab="devotions">Devotions</button>
-          <button class="tab-btn" data-tab="items">Items</button>
-          <button class="tab-btn" data-tab="other">Other .dbr</button>
-        </div>
-        <input id="searchBox" class="search-box" type="search" placeholder="Filter by name, description, or path..." />
-      </div>
-
-      <div id="listContainer" class="list"></div>
+      <section>
+        <h2>Devotion Nodes</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Devotion Node</th>
+              <th>Points</th>
+              <th>Sub</th>
+              <th>DBR Path</th>
+            </tr>
+          </thead>
+          <tbody id="devotionsBody"></tbody>
+        </table>
+      </section>
     </div>
-  </div>
+  </main>
 
   <script>
     let dbrIndex = {};
-    let gameData = { classes: {}, skills: {}, devotions: {}, items: {}, affixes: {} };
-    let parsedSave = { skills: [], devotions: [], items: [], other: [] };
-    let activeTab = "skills";
 
-    const statusDbr = document.getElementById("statusDbr");
-    const statusGame = document.getElementById("statusGame");
-    const statusSave = document.getElementById("statusSave");
-    const errorBox = document.getElementById("errorBox");
-    const dropZone = document.getElementById("dropZone");
-    const fileInput = document.getElementById("fileInput");
-    const resultsEl = document.getElementById("results");
-    const listContainer = document.getElementById("listContainer");
-    const searchBox = document.getElementById("searchBox");
-
-    function showError(msg) {
-      errorBox.textContent = msg;
-      errorBox.style.display = "block";
-    }
-    function clearError() {
-      errorBox.style.display = "none";
-      errorBox.textContent = "";
-    }
-    function setPill(el, text, kind = "") {
-      el.textContent = text;
-      el.className = "pill" + (kind ? " " + kind : "");
-    }
-
-    async function tryAutoLoad() {
+    async function loadDbrIndex() {
+      const statusEl = document.getElementById("indexStatus");
       try {
-        const res = await fetch("./dbr_tag_index.json");
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const res = await fetch("./dbr_tag_index.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         dbrIndex = await res.json();
-        setPill(statusDbr, `dbr_tag_index.json: ${Object.keys(dbrIndex).length.toLocaleString()} records`, "ok");
-      } catch {
-        setPill(statusDbr, "dbr_tag_index.json: drop file manually (or run HTTP server)", "warn");
+        const count = Object.keys(dbrIndex).length;
+        statusEl.textContent = `Loaded dbr_tag_index.json (${count.toLocaleString()} records).`;
+      } catch (err) {
+        statusEl.textContent = `dbr_tag_index.json not loaded (${err.message}); falling back to DBR filenames.`;
       }
+    }
 
-      try {
-        const res = await fetch("./gd_game_data.json");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        gameData = await res.json();
-        setPill(statusGame, "gd_game_data.json: loaded", "ok");
-      } catch {
-        setPill(statusGame, "gd_game_data.json: optional (not auto-loaded)", "warn");
+    function resolveDbrName(path) {
+      const key = path.toLowerCase();
+      const entry = dbrIndex[key] || dbrIndex[path];
+      if (entry) {
+        if (typeof entry === "string") return entry;
+        if (entry.name) return entry.name;
+        if (entry.tag) return entry.tag;
       }
+      const parts = path.split("/");
+      return parts[parts.length - 1].replace(/\.dbr$/i, "");
     }
 
     class GDCDecryptor {
-      constructor(rawBytes) {
-        this.buf = rawBytes;
-        this.dv = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+      constructor(uint8Array) {
+        this.buf = uint8Array;
+        this.view = new DataView(uint8Array.buffer, uint8Array.byteOffset, uint8Array.byteLength);
+        if (uint8Array.byteLength < 8) {
+          throw new Error("Save file is too small to contain a valid header.");
+        }
+        const rawKey = this.view.getUint32(0, true);
         this.pos = 4;
-
-        const rawKey = this.dv.getUint32(0, true);
-        this.key = (rawKey ^ 0x55555555) >>> 0;
+        this.key = ((rawKey ^ 0x55555555) >>> 0);
 
         this.table = new Uint32Array(256);
         let k = this.key;
@@ -364,162 +286,230 @@
         }
       }
 
-      updateKey(rawSlice) {
-        for (let i = 0; i < rawSlice.length; i++) {
-          this.key = (this.key ^ this.table[rawSlice[i]]) >>> 0;
+      updateKeyWithRawBytes(start, length) {
+        for (let i = 0; i < length; i++) {
+          const b = this.buf[start + i];
+          this.key = ((this.key ^ this.table[b]) >>> 0);
         }
-      }
-
-      readBytes(n, updateKey = true) {
-        if (this.pos + n > this.buf.length) {
-          throw new Error(`Unexpected end of file while reading ${n} bytes at offset ${this.pos}.`);
-        }
-        const rawSlice = this.buf.subarray(this.pos, this.pos + n);
-        const out = new Uint8Array(n);
-        for (let i = 0; i < n; i++) {
-          const b = rawSlice[i];
-          out[i] = (b ^ this.key) & 0xff;
-          if (updateKey) {
-            this.key = (this.key ^ this.table[b]) >>> 0;
-          }
-        }
-        this.pos += n;
-        return out;
       }
 
       readU32(updateKey = true) {
         if (this.pos + 4 > this.buf.length) {
-          throw new Error(`Unexpected end of file while reading u32 at offset ${this.pos}.`);
+          throw new Error(`Unexpected EOF reading u32 at offset ${this.pos}`);
         }
-        const rawSlice = this.buf.subarray(this.pos, this.pos + 4);
-        const rawDv = new DataView(rawSlice.buffer, rawSlice.byteOffset, 4);
-        const val = rawDv.getUint32(0, true);
+        const start = this.pos;
+        const rawVal = this.view.getUint32(start, true);
         this.pos += 4;
-        const dec = (val ^ this.key) >>> 0;
+        const dec = ((rawVal ^ this.key) >>> 0);
         if (updateKey) {
-          this.updateKey(rawSlice);
+          this.updateKeyWithRawBytes(start, 4);
         }
         return dec;
       }
 
-      readU8(updateKey = false) {
+      readU8(updateKey = true) {
         if (this.pos + 1 > this.buf.length) {
-          throw new Error(`Unexpected end of file while reading u8 at offset ${this.pos}.`);
+          throw new Error(`Unexpected EOF reading u8 at offset ${this.pos}`);
         }
-        const b = this.buf[this.pos];
+        const start = this.pos;
+        const b = this.buf[start];
         this.pos += 1;
-        const dec = (b ^ this.key) & 0xff;
+        const dec = ((b ^ this.key) & 0xff);
         if (updateKey) {
-          this.key = (this.key ^ this.table[b]) >>> 0;
+          this.updateKeyWithRawBytes(start, 1);
         }
         return dec;
+      }
+
+      readBytes(length, updateKey = true) {
+        if (length < 0 || length > 65536 || this.pos + length > this.buf.length) {
+          throw new Error(`Invalid byte length ${length} at offset ${this.pos}`);
+        }
+        const start = this.pos;
+        const out = new Uint8Array(length);
+        let k = this.key;
+        for (let i = 0; i < length; i++) {
+          const rawB = this.buf[start + i];
+          out[i] = ((rawB ^ k) & 0xff);
+          if (updateKey) {
+            k = ((k ^ this.table[rawB]) >>> 0);
+          }
+        }
+        this.pos += length;
+        if (updateKey) {
+          this.key = k;
+        }
+        return out;
       }
 
       readString() {
-        const length = this.readU32(true);
-        const bytes = this.readBytes(length, true);
+        const len = this.readU32(true);
+        const bytes = this.readBytes(len, true);
         return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
       }
 
-      readWstring() {
-        const length = this.readU32(true);
-        const bytes = this.readBytes(length * 2, true);
+      readWString() {
+        const charLen = this.readU32(true);
+        const bytes = this.readBytes(charLen * 2, true);
         return new TextDecoder("utf-16le", { fatal: false }).decode(bytes);
+      }
+
+      decryptFlatFromByte4(mask = 0x00) {
+        const start = 4;
+        const out = new Uint8Array(this.buf.length - start);
+        let k = ((this.view.getUint32(0, true) ^ 0x55555555) >>> 0);
+        for (let i = 0; i < out.length; i++) {
+          const rawB = this.buf[start + i];
+          out[i] = (((rawB ^ k) & 0xff) ^ mask) & 0xff;
+          k = ((k ^ this.table[rawB]) >>> 0);
+        }
+        return out;
       }
     }
 
-    function parseGdcBuffer(arrayBuffer) {
-      const raw = new Uint8Array(arrayBuffer);
-      if (raw.length < 8) {
-        throw new Error("File is too small to be a valid .gdc save.");
-      }
+    function parseHeader(dec) {
+      const magicU32 = dec.readU32(true);
+      const magicBytes = new Uint8Array([
+        magicU32 & 0xff,
+        (magicU32 >>> 8) & 0xff,
+        (magicU32 >>> 16) & 0xff,
+        (magicU32 >>> 24) & 0xff,
+      ]);
+      const magic = new TextDecoder("ascii").decode(magicBytes);
+      const version = dec.readU32(true);
+      const name = dec.readWString();
+      // Keep updateKey = true so the rolling key stays synchronized with the stream
+      const sex = dec.readU8(true);
+      const classTag = dec.readString();
+      const level = dec.readU32(true);
+      const hardcore = dec.readU8(true) !== 0;
 
-      const r = new GDCDecryptor(raw);
-      const magicNum = r.readU32(true);
-      const header = {
-        magic: "0x" + magicNum.toString(16).toUpperCase().padStart(8, "0"),
-        version: r.readU32(true),
-        name: r.readWstring(),
-        sex: r.readU8(false),
-        classTag: r.readString(),
-        level: r.readU32(true),
-        hardcore: r.readU8(true) !== 0,
-      };
+      return { magic, version, name, sex, classTag, level, hardcore };
+    }
 
-      // Decrypt remaining bytes once using the exact rolling key state
-      const remainingRaw = raw.subarray(r.pos);
-      const decrypted = new Uint8Array(remainingRaw.length);
-      let key = r.key;
-      const table = r.table;
-      for (let i = 0; i < remainingRaw.length; i++) {
-        const b = remainingRaw[i];
-        decrypted[i] = (b ^ key) & 0xff;
-        key = (key ^ table[b]) >>> 0;
-      }
-
-      const skillsSet = new Set();
-      const devotionsSet = new Set();
-      const itemsSet = new Set();
-      const otherSet = new Set();
-
-      const dbrPattern = /records\/[A-Za-z0-9_./-]+\.dbr/gi;
-      const maskedBuf = new Uint8Array(decrypted.length);
-      const asciiDecoder = new TextDecoder("latin1");
-
-      // Sweep all 256 XOR masks so no block drift hides a record path
-      for (let mask = 0; mask < 256; mask++) {
-        for (let i = 0; i < decrypted.length; i++) {
-          maskedBuf[i] = decrypted[i] ^ mask;
-        }
-        const text = asciiDecoder.decode(maskedBuf);
-        if (!text.includes("records/")) continue;
-
-        dbrPattern.lastIndex = 0;
-        let match;
-        while ((match = dbrPattern.exec(text)) !== null) {
-          const s = match[0];
-          const low = s.toLowerCase();
-          if (low.includes("skills/devotion") || low.includes("devotion")) {
-            devotionsSet.add(s);
-          } else if (low.includes("skills/")) {
-            skillsSet.add(s);
-          } else if (low.includes("items/")) {
-            itemsSet.add(s);
-          } else {
-            otherSet.add(s);
+    function findAsciiNeedle(haystack, needle, fromIndex = 0) {
+      const nLen = needle.length;
+      const limit = haystack.length - nLen;
+      for (let i = fromIndex; i <= limit; i++) {
+        let match = true;
+        for (let j = 0; j < nLen; j++) {
+          let c = haystack[i + j];
+          if (c >= 65 && c <= 90) c += 32;
+          if (c !== needle.charCodeAt(j)) {
+            match = false;
+            break;
           }
         }
+        if (match) return i;
+      }
+      return -1;
+    }
+
+    function extractSkillsAndDevotions(buf, mask = 0xed) {
+      const skills = [];
+      const devotions = [];
+      const marker = "records/skills/";
+      let idx = 0;
+
+      while (idx < buf.length) {
+        const start = findAsciiNeedle(buf, marker, idx);
+        if (start === -1) break;
+
+        const end = findAsciiNeedle(buf, ".dbr", start);
+        if (end === -1) {
+          idx = start + marker.length;
+          continue;
+        }
+
+        const dbrEnd = end + 4;
+        const pathBytes = buf.slice(start, dbrEnd);
+        let printable = true;
+        for (let i = 0; i < pathBytes.length; i++) {
+          const b = pathBytes[i];
+          if (b < 32 || b >= 127) {
+            printable = false;
+            break;
+          }
+        }
+
+        if (printable) {
+          const path = new TextDecoder("ascii").decode(pathBytes);
+          const lowerPath = path.toLowerCase();
+          const rank = dbrEnd < buf.length ? buf[dbrEnd] : 0;
+          const flag = dbrEnd + 4 < buf.length ? buf[dbrEnd + 4] : 0;
+          const sub = dbrEnd + 6 < buf.length ? buf[dbrEnd + 6] : 0;
+
+          const isPotionMod = lowerPath.includes("/potionmodifiers/");
+          const isDevotion = lowerPath.includes("/devotion/");
+
+          if (!isPotionMod && (flag === 0 || flag === 1) && rank <= 100) {
+            const item = {
+              offset: start,
+              path,
+              name: resolveDbrName(path),
+              rank,
+              flag,
+              sub,
+            };
+            if (isDevotion) {
+              if (rank > 0 && rank <= 20) devotions.push(item);
+            } else {
+              skills.push(item);
+            }
+          }
+        }
+
+        idx = dbrEnd;
       }
 
-      const className =
-        (header.classTag &&
-          gameData.classes &&
-          (gameData.classes[header.classTag] || gameData.classes[header.classTag.toLowerCase()])) ||
-        header.classTag ||
-        "Unknown";
+      return { skills, devotions, mask };
+    }
 
-      const mapRecords = (set) =>
-        Array.from(set)
-          .sort((a, b) => a.localeCompare(b))
-          .map((rawPath) => {
-            const normKey = rawPath.toLowerCase();
-            const entry = dbrIndex[normKey];
-            const fallbackName = rawPath.split("/").pop().replace(/\.dbr$/i, "");
-            return {
-              path: rawPath,
-              name: (entry && entry.name) || fallbackName,
-              desc: (entry && entry.desc) || "",
-            };
-          });
+    function renderSave(fileName, uint8Array) {
+      const dec = new GDCDecryptor(uint8Array);
+      const header = parseHeader(dec);
+      const skillBuffer = dec.decryptFlatFromByte4(0xed);
+      const { skills, devotions } = extractSkillsAndDevotions(skillBuffer, 0xed);
 
-      return {
-        header,
-        className,
-        skills: mapRecords(skillsSet),
-        devotions: mapRecords(devotionsSet),
-        items: mapRecords(itemsSet),
-        other: mapRecords(otherSet),
-      };
+      const devotionPoints = devotions.reduce((acc, d) => acc + d.rank, 0);
+
+      document.getElementById("fileStatus").textContent =
+        `Parsed ${fileName} (${uint8Array.byteLength.toLocaleString()} bytes) — Magic: ${header.magic}, Version: ${header.version}`;
+
+      document.getElementById("charName").textContent = header.name || "Unknown";
+      document.getElementById("charLevelMode").textContent =
+        `Level ${header.level} · ${header.hardcore ? "Hardcore" : "Softcore"}`;
+      document.getElementById("charClassSex").textContent =
+        `${resolveDbrName(header.classTag) || header.classTag} · ${header.sex === 1 ? "Female / Alt" : "Male / Base"}`;
+      document.getElementById("devotionTotal").textContent = `${devotionPoints} pts`;
+
+      const skillsBody = document.getElementById("skillsBody");
+      skillsBody.innerHTML = "";
+      for (const s of skills) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td><span class="pill">Rank ${s.rank}</span></td>
+          <td class="mono">0x${s.offset.toString(16).toUpperCase().padStart(6, "0")}</td>
+          <td class="mono">${escapeHtml(s.path)}</td>
+        `;
+        skillsBody.appendChild(tr);
+      }
+
+      const devotionsBody = document.getElementById("devotionsBody");
+      devotionsBody.innerHTML = "";
+      for (const d of devotions) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(d.name)}</strong></td>
+          <td><span class="pill">${d.rank} pt${d.rank === 1 ? "" : "s"}</span></td>
+          <td class="mono">${d.sub}</td>
+          <td class="mono">${escapeHtml(d.path)}</td>
+        `;
+        devotionsBody.appendChild(tr);
+      }
+
+      document.getElementById("viewerContent").classList.remove("hidden");
     }
 
     function escapeHtml(str) {
@@ -530,118 +520,36 @@
         .replace(/"/g, "&quot;");
     }
 
-    function render() {
-      const query = searchBox.value.trim().toLowerCase();
-      const rows = (parsedSave[activeTab] || []).filter((r) => {
-        if (!query) return true;
-        return (
-          r.name.toLowerCase().includes(query) ||
-          r.desc.toLowerCase().includes(query) ||
-          r.path.toLowerCase().includes(query)
-        );
-      });
-
-      listContainer.innerHTML = "";
-      if (rows.length === 0) {
-        listContainer.innerHTML = `<div class="item"><div class="item-desc" style="color:var(--muted)">No entries match.</div></div>`;
-        return;
-      }
-
-      const frag = document.createDocumentFragment();
-      for (const r of rows) {
-        const div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML = `
-          <div class="item-title">${escapeHtml(r.name)}</div>
-          ${r.desc ? `<div class="item-desc">${escapeHtml(r.desc)}</div>` : ""}
-          <div class="item-path">${escapeHtml(r.path)}</div>
-        `;
-        frag.appendChild(div);
-      }
-      listContainer.appendChild(frag);
-    }
-
-    async function handleFiles(fileList) {
-      clearError();
-      for (const file of fileList) {
-        const lower = file.name.toLowerCase();
-        if (lower.endsWith(".json")) {
-          try {
-            const json = JSON.parse(await file.text());
-            if (lower.includes("dbr_tag_index") || Object.keys(json).some((k) => k.endsWith(".dbr"))) {
-              dbrIndex = json;
-              setPill(statusDbr, `dbr_tag_index.json: ${Object.keys(dbrIndex).length.toLocaleString()} records`, "ok");
-              if (parsedSave.skills.length || parsedSave.items.length || parsedSave.devotions.length || parsedSave.other.length) {
-                render();
-              }
-            } else if (json.classes || json.skills) {
-              gameData = json;
-              setPill(statusGame, "gd_game_data.json: loaded", "ok");
-            }
-          } catch (e) {
-            showError(`Failed to parse ${file.name}: ${e.message}`);
-          }
-        } else if (lower.endsWith(".gdc")) {
-          try {
-            const buf = await file.arrayBuffer();
-            const result = parseGdcBuffer(buf);
-            parsedSave = {
-              skills: result.skills,
-              devotions: result.devotions,
-              items: result.items,
-              other: result.other,
-            };
-
-            document.getElementById("charName").textContent = result.header.name || "Unknown";
-            document.getElementById("charMeta").textContent = `v${result.header.version} • ${result.header.magic}`;
-            document.getElementById("charClass").textContent = result.className;
-            document.getElementById("charClassTag").textContent = result.header.classTag || "—";
-            document.getElementById("charLevel").textContent = String(result.header.level);
-            document.getElementById("charMode").textContent = result.header.hardcore ? "Hardcore" : "Softcore";
-
-            document.getElementById("skillCount").textContent = String(result.skills.length);
-            document.getElementById("devotionCount").textContent = String(result.devotions.length);
-            document.getElementById("itemCount").textContent = String(result.items.length);
-
-            setPill(
-              statusSave,
-              `Save: ${file.name} (${result.skills.length} skills, ${result.devotions.length} devotions, ${result.items.length} items)`,
-              "ok"
-            );
-            resultsEl.classList.remove("hidden");
-            render();
-          } catch (e) {
-            showError(`Failed to parse ${file.name}: ${e.message}`);
-          }
-        }
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        renderSave(file.name, new Uint8Array(buf));
+      } catch (err) {
+        document.getElementById("fileStatus").textContent = `Error parsing ${file.name}: ${err.message}`;
       }
     }
 
-    dropZone.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
 
-    dropZone.addEventListener("dragover", (e) => {
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => {
       e.preventDefault();
-      dropZone.classList.add("dragover");
+      dropzone.classList.add("dragover");
     });
-    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-    dropZone.addEventListener("drop", (e) => {
+
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+
+    dropzone.addEventListener("drop", (e) => {
       e.preventDefault();
-      dropZone.classList.remove("dragover");
-      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      handleFile(file);
     });
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeTab = btn.dataset.tab;
-        render();
-      });
-    });
-    searchBox.addEventListener("input", render);
-
-    tryAutoLoad();
+    loadDbrIndex();
   </script>
 </body>
 </html>
